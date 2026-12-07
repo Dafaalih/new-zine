@@ -1419,7 +1419,7 @@ function setDesignMode(mode) {
     c.requestRenderAll();
     markChange();
   }
-  toast(mode === 'framed' ? 'mode: 1 page 1 desain (frames)' : 'mode: free design (seamless canvas)');
+  toast(mode === 'framed' ? 'mode: 1 page 1 design (frames)' : 'mode: free design (seamless canvas)');
 }
 
 function updateDesignModeUI() {
@@ -2049,13 +2049,13 @@ function canvaColorSectionHTML(prop, currentVal, labelText) {
 
       <!-- Top Row: Rainbow (+) Add Color, Pipette/Eyedropper, and Quick Swatches -->
       <div class="canva-quick-row" style="margin-top: 6px;">
-        <button type="button" class="canva-add-color-btn custom-color-btn" data-prop="${prop}" title="Tambah warna baru (Custom Color)" aria-label="custom color">
+        <button type="button" class="canva-add-color-btn custom-color-btn" data-prop="${prop}" title="Add new color (Custom Color)" aria-label="custom color">
           <div class="canva-add-inner">
             <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="18"/><line x1="6" y1="12" x2="18" y2="12"/></svg>
           </div>
         </button>
 
-        <button type="button" class="canva-eyedropper-btn" data-prop="${prop}" title="Ambil warna dari layar (Eyedropper)" aria-label="eyedropper">
+        <button type="button" class="canva-eyedropper-btn" data-prop="${prop}" title="Pick color from screen (Eyedropper)" aria-label="eyedropper">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 4l6 6"/>
             <path d="M4 20l4-1 10.5-10.5a2.12 2.12 0 1 0-3-3L5 16l-1 4z"/>
@@ -2094,12 +2094,12 @@ function canvaStrokeSectionHTML(strokeVal, strokeW) {
         <span class="tp-card-badge" id="val-strokeWidth">${strokeW} px</span>
       </div>
       <div class="canva-quick-row" style="margin-top: 6px;">
-        <button type="button" class="canva-add-color-btn custom-color-btn" data-prop="stroke" title="Tambah warna baru (Custom Color)" aria-label="custom color">
+        <button type="button" class="canva-add-color-btn custom-color-btn" data-prop="stroke" title="Add new color (Custom Color)" aria-label="custom color">
           <div class="canva-add-inner">
             <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="18"/><line x1="6" y1="12" x2="18" y2="12"/></svg>
           </div>
         </button>
-        <button type="button" class="canva-eyedropper-btn" data-prop="stroke" title="Ambil warna dari layar (Eyedropper)" aria-label="eyedropper">
+        <button type="button" class="canva-eyedropper-btn" data-prop="stroke" title="Pick color from screen (Eyedropper)" aria-label="eyedropper">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 4l6 6"/>
             <path d="M4 20l4-1 10.5-10.5a2.12 2.12 0 1 0-3-3L5 16l-1 4z"/>
@@ -2137,7 +2137,7 @@ function positionSectionHTML(o) {
     <div class="tp-card-box tp-pos-card">
       <div class="tp-card-header-row" style="margin-bottom:6px;">
         <span class="tp-card-label">Position</span>
-        <span class="tp-card-badge" style="font-size:10px;opacity:0.75;">kursor panah ↑↓←→</span>
+        <span class="tp-card-badge" style="font-size:10px;opacity:0.75;">arrow keys ↑↓←→</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div class="tp-pos-field" style="display:flex;align-items:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:3px 8px;gap:6px;">
@@ -2154,16 +2154,16 @@ function positionSectionHTML(o) {
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06);">
         <span style="font-size:10px;color:rgba(255,255,255,0.5);">Nudge (Shift = 10px)</span>
         <div style="display:flex;gap:4px;">
-          <button type="button" class="tp-nudge-btn" data-action="nudge" data-dir="left" title="Geser Kiri (←)" style="width:26px;height:24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <button type="button" class="tp-nudge-btn" data-action="nudge" data-dir="left" title="Nudge Left (←)" style="width:26px;height:24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
             <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="10 3 5 8 10 13"/></svg>
           </button>
-          <button type="button" class="tp-nudge-btn" data-action="nudge" data-dir="right" title="Geser Kanan (→)" style="width:26px;height:24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <button type="button" class="tp-nudge-btn" data-action="nudge" data-dir="right" title="Nudge Right (→)" style="width:26px;height:24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
             <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 3 11 8 6 13"/></svg>
           </button>
-          <button type="button" class="tp-nudge-btn" data-action="nudge" data-dir="up" title="Geser Atas (↑)" style="width:26px;height:24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <button type="button" class="tp-nudge-btn" data-action="nudge" data-dir="up" title="Nudge Up (↑)" style="width:26px;height:24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
             <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 10 8 5 13 10"/></svg>
           </button>
-          <button type="button" class="tp-nudge-btn" data-action="nudge" data-dir="down" title="Geser Bawah (↓)" style="width:26px;height:24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <button type="button" class="tp-nudge-btn" data-action="nudge" data-dir="down" title="Nudge Down (↓)" style="width:26px;height:24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
             <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 8 11 13 6"/></svg>
           </button>
         </div>
@@ -2830,7 +2830,7 @@ function applyProp(prop, val) {
         ? (state.frameBackgrounds[state.activeFrameId || 'cover'] || '#ffffff')
         : (c.backgroundColor || '#ffffff');
       setCanvasBackgroundColor(curCol, true);
-      toast('Warna latar diterapkan ke semua halaman');
+      toast('Background color applied to all pages');
       return;
     }
 
@@ -3119,10 +3119,10 @@ function openBackgroundDrawer() {
       <!-- Clean & Simple Header: Title + Close Button (no icon) -->
       <div class="canva-drawer-header">
         <div style="display:flex; flex-direction:column; gap:2px;">
-          <span class="canva-drawer-title">Warna latar belakang</span>
+          <span class="canva-drawer-title">Background Color</span>
           ${state.format === 'zine8' && state.designMode !== 'free' ? `
             <span style="font-size:10px; color:rgba(255,255,255,0.5); font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
-              Halaman: ${activeFrameObj.label}
+              Page: ${activeFrameObj.label}
             </span>
           ` : ''}
         </div>
@@ -3131,13 +3131,13 @@ function openBackgroundDrawer() {
 
       <!-- Top Row: Rainbow (+) Add Color, Pipette/Eyedropper, and Quick Swatches -->
       <div class="canva-quick-row">
-        <button type="button" class="canva-add-color-btn custom-color-btn" data-prop="bgColor" title="Tambah warna baru (Custom Color)" aria-label="custom color">
+        <button type="button" class="canva-add-color-btn custom-color-btn" data-prop="bgColor" title="Add new color (Custom Color)" aria-label="custom color">
           <div class="canva-add-inner">
             <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="18"/><line x1="6" y1="12" x2="18" y2="12"/></svg>
           </div>
         </button>
 
-        <button type="button" class="canva-eyedropper-btn" data-prop="bgColor" title="Ambil warna dari layar (Eyedropper)" aria-label="eyedropper">
+        <button type="button" class="canva-eyedropper-btn" data-prop="bgColor" title="Pick color from screen (Eyedropper)" aria-label="eyedropper">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 4l6 6"/>
             <path d="M4 20l4-1 10.5-10.5a2.12 2.12 0 1 0-3-3L5 16l-1 4z"/>
@@ -3148,10 +3148,10 @@ function openBackgroundDrawer() {
         ${renderTopSwatches}
       </div>
 
-      <!-- Section: Warna dalam desain ini -->
+      <!-- Section: Document Colors -->
       <div class="canva-section-header">
-        <span class="canva-section-title">Warna dalam desain ini</span>
-        <button type="button" class="canva-section-action custom-color-btn" data-prop="bgColor">Lihat semua</button>
+        <span class="canva-section-title">Document Colors</span>
+        <button type="button" class="canva-section-action custom-color-btn" data-prop="bgColor">See all</button>
       </div>
 
       <!-- Grid: 7 columns x 2 rows of color dots -->
@@ -3166,7 +3166,7 @@ function openBackgroundDrawer() {
               <rect x="2" y="2" width="20" height="20" rx="3"/>
               <path d="M7 2v20M17 2v20M2 12h20"/>
             </svg>
-            Terapkan ke semua halaman
+            Apply to all pages
           </button>
         </div>
       ` : ''}
@@ -3450,7 +3450,7 @@ function groupSelection() {
   if (!c) return;
   const activeObj = c.getActiveObject();
   if (!activeObj) {
-    toast('Pilih minimal 2 objek untuk di-group');
+    toast('Select at least 2 objects to group');
     return;
   }
 
@@ -3458,7 +3458,7 @@ function groupSelection() {
   if (activeObj.type === 'activeSelection') {
     const items = activeObj.getObjects ? activeObj.getObjects() : [];
     if (items.length < 2) {
-      toast('Pilih minimal 2 objek untuk di-group');
+      toast('Select at least 2 objects to group');
       return;
     }
 
@@ -3493,17 +3493,17 @@ function groupSelection() {
       if (window.ZineLayers && typeof window.ZineLayers.render === 'function') {
         window.ZineLayers.render();
       }
-      toast('Objek berhasil di-group (Ctrl+G)');
+      toast('Objects grouped (Ctrl+G)');
     }
     return;
   }
 
   if (activeObj.type === 'group') {
-    toast('Objek sudah berupa group');
+    toast('Object is already a group');
     return;
   }
 
-  toast('Pilih minimal 2 objek untuk di-group');
+  toast('Select at least 2 objects to group');
 }
 
 function ungroupSelection() {
@@ -3511,7 +3511,7 @@ function ungroupSelection() {
   if (!c) return;
   const activeObj = c.getActiveObject();
   if (!activeObj) {
-    toast('Pilih group untuk di-ungroup');
+    toast('Select a group to ungroup');
     return;
   }
 
@@ -3548,11 +3548,11 @@ function ungroupSelection() {
     if (window.ZineLayers && typeof window.ZineLayers.render === 'function') {
       window.ZineLayers.render();
     }
-    toast('Group di-ungroup (Ctrl+Shift+G)');
+    toast('Group ungrouped (Ctrl+Shift+G)');
     return;
   }
 
-  toast('Objek yang dipilih bukan group');
+  toast('Selected object is not a group');
 }
 
 function toggleGroupSelection() {

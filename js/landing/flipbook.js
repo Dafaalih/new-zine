@@ -286,7 +286,7 @@
             <!-- The Book Spread -->
             <div class="fb-book-spread" id="fbBookSpread">
               <!-- Left Page -->
-              <div class="fb-page-wing fb-wing-left" id="fbPageLeftWrap" title="Klik untuk balik ke halaman sebelumnya">
+              <div class="fb-page-wing fb-wing-left" id="fbPageLeftWrap" title="Click to turn to previous page">
                 <div class="fb-wing-clip" id="fbLeftClip">
                   <img src="" class="fb-page-img" id="fbLeftImg" draggable="false">
                   <div class="fb-inner-spine-shadow left"></div>
@@ -299,7 +299,7 @@
               <div class="fb-center-spine" aria-hidden="true"></div>
 
               <!-- Right Page -->
-              <div class="fb-page-wing fb-wing-right" id="fbPageRightWrap" title="Klik untuk lanjut ke halaman berikutnya">
+              <div class="fb-page-wing fb-wing-right" id="fbPageRightWrap" title="Click to turn to next page">
                 <div class="fb-wing-clip" id="fbRightClip">
                   <img src="" class="fb-page-img" id="fbRightImg" draggable="false">
                   <div class="fb-inner-spine-shadow right"></div>
@@ -335,7 +335,7 @@
         <footer class="flipbook-footer">
           <div class="fb-spread-pills" id="fbSpreadPills" role="tablist"></div>
           <div class="fb-footer-hint">
-            <span>Klik halaman kanan untuk membuka / lanjut · Klik halaman kiri untuk kembali · Keyboard ← →</span>
+            <span>Click right page to open / next · Click left page to go back · Keyboard ← →</span>
           </div>
         </footer>
       </div>
@@ -718,7 +718,7 @@
 
     pageImages = extractPages();
     if (!pageImages || !pageImages.length) {
-      if (window.ZineApp?.toast) window.ZineApp.toast('Kanvas belum siap');
+      if (window.ZineApp?.toast) window.ZineApp.toast('Canvas is not ready yet');
       return;
     }
 

@@ -599,13 +599,13 @@
             <div class="photo-interactive-card" id="photo-card">
               <!-- Top Section: Uploaded Photo with White Pixel Stencil (Matches User Example) -->
               <div class="photo-card-half photo-card-photo" id="photo-card-photo"
-                title="Klik foto untuk ganti / upload">
+                title="Click photo to change / upload">
                 <canvas id="canvas-original-stencil"></canvas>
                 <div class="photo-click-upload-badge">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
                   </svg>
-                  <span>upload foto</span>
+                  <span>upload photo</span>
                 </div>
               </div>
               <!-- Center Crease / Paper Fold Line -->
@@ -654,19 +654,19 @@
               <span class="pcl-title">split orientation</span>
               <div class="photo-split-dir-switcher" id="photo-split-dir-switcher" role="group"
                 aria-label="split direction">
-                <button type="button" class="psd-btn active" data-dir="vertical" title="Split Atas-Bawah (Vertical)">
+                <button type="button" class="psd-btn active" data-dir="vertical" title="Split Top-Bottom (Vertical)">
                   <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="4" y="3" width="16" height="18" rx="2" />
                     <line x1="4" y1="12" x2="20" y2="12" />
                   </svg>
-                  <span>atas-bawah</span>
+                  <span>top-bottom</span>
                 </button>
-                <button type="button" class="psd-btn" data-dir="horizontal" title="Split Kanan-Kiri (Horizontal)">
+                <button type="button" class="psd-btn" data-dir="horizontal" title="Split Left-Right (Horizontal)">
                   <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="4" width="18" height="16" rx="2" />
                     <line x1="12" y1="4" x2="12" y2="20" />
                   </svg>
-                  <span>kanan-kiri</span>
+                  <span>left-right</span>
                 </button>
               </div>
             </div>
@@ -700,7 +700,7 @@
                 <div class="pdt-section">
                   <div class="pdt-sec-title">
                     <span class="pdt-sec-tag">FRAME</span>
-                    <span class="pdt-sec-val" id="text-current-frame">Rose Bouquet (Mawar)</span>
+                    <span class="pdt-sec-val" id="text-current-frame">Rose Bouquet</span>
                   </div>
                   <div class="pdt-frame-grid" id="pdt-frame-grid">
                     <!-- Preset frame cards -->
@@ -709,7 +709,7 @@
                 <div class="pdt-section">
                   <div class="pdt-sec-title">
                     <span class="pdt-sec-tag">PAPER</span>
-                    <span class="pdt-sec-val" id="text-current-paper">White Lace (Renda)</span>
+                    <span class="pdt-sec-val" id="text-current-paper">White Lace</span>
                   </div>
                   <div class="pdt-paper-grid" id="pdt-paper-grid">
                     <!-- Preset paper cards -->
@@ -741,7 +741,7 @@
                       <button type="button" class="pdt-color-swatch" data-color="#1e1e24" title="Dark Charcoal"
                         style="background:#1e1e24;"></button>
                     </div>
-                    <label class="pdt-custom-color-btn" title="Pilih warna bebas (custom color)">
+                    <label class="pdt-custom-color-btn" title="Pick a custom color">
                       <input type="color" id="pdt-input-custom-color" value="#f6f6f9" class="pdt-native-color-picker">
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
                         stroke-width="2">
@@ -782,7 +782,7 @@
                 <div class="pdt-row" id="pdt-row-pixel">
                   <span class="pdt-label">Pixel Effect</span>
                   <input type="range" id="pdt-range-pixel" min="0" max="36" value="0" class="pdt-slider">
-                  <span class="pdt-val" id="val-range-pixel">Off (foto asli)</span>
+                  <span class="pdt-val" id="val-range-pixel">Off (original photo)</span>
                 </div>
                 <div class="pdt-row" id="pdt-row-stitch" style="display: none;">
                   <span class="pdt-label">Stitch Size</span>
@@ -791,14 +791,14 @@
                 </div>
                 <div class="pdt-row toggle-row" id="pdt-row-aida" style="display: none;">
                   <span class="pdt-label">Aida Cloth Grid</span>
-                  <label class="pdt-toggle" title="Tekstur kain kristik dengan lubang jahitan">
+                  <label class="pdt-toggle" title="Aida cloth weave texture with stitch holes">
                     <input type="checkbox" id="pdt-toggle-aida" checked>
                     <span class="toggle-slider"></span>
                   </label>
                 </div>
                 <div class="pdt-row toggle-row" id="pdt-row-stitch-top" style="display: none;">
                   <span class="pdt-label">Apply to Top Photo</span>
-                  <label class="pdt-toggle" title="Terapkan efek tusuk silang ke foto atas juga">
+                  <label class="pdt-toggle" title="Apply cross stitch effect to top photo as well">
                     <input type="checkbox" id="pdt-toggle-stitch-top">
                     <span class="toggle-slider"></span>
                   </label>
@@ -925,7 +925,7 @@
                 <div class="pdt-section">
                   <div class="pdt-sec-title">
                     <span class="pdt-sec-tag">MOTIF</span>
-                    <span class="pdt-sec-val" id="text-current-stitch-motif">Pita Kristik (Bow)</span>
+                    <span class="pdt-sec-val" id="text-current-stitch-motif">Cross Stitch Bow</span>
                   </div>
                   <div class="pdt-frame-grid" id="stitch-motif-grid">
                     <!-- Populated by cross-stitch.js -->
@@ -934,9 +934,9 @@
 
                 <!-- Custom Text Row (if text motif selected) -->
                 <div class="pdt-row" id="row-stitch-text-input" style="display: none; padding: 0 4px 10px;">
-                  <span class="pdt-label">Teks Jahitan</span>
+                  <span class="pdt-label">Stitch Text</span>
                   <input type="text" id="stitch-input-text" value="Indie Zine" class="pdt-input-text" maxlength="30"
-                    placeholder="Tulis kata kaligrafi..." style="font-family:'Pinyon Script', cursive; font-size:18px;">
+                    placeholder="Type calligraphy text..." style="font-family:'Pinyon Script', cursive; font-size:18px;">
                 </div>
 
                 <!-- Section: THREAD COLOR -->
@@ -949,7 +949,7 @@
                     <div class="pdt-palette-swatches" id="stitch-color-swatches">
                       <!-- Swatches populated by JS -->
                     </div>
-                    <label class="pdt-custom-color-btn" title="Pilih warna kustom bebas">
+                    <label class="pdt-custom-color-btn" title="Pick a custom color">
                       <input type="color" id="stitch-input-custom-color" value="#ff6b9d"
                         class="pdt-native-color-picker">
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
@@ -964,11 +964,11 @@
 
                 <!-- Secondary Color (for two-tone motifs) -->
                 <div class="pdt-row" id="row-secondary-color" style="display: none;">
-                  <span class="pdt-label">Warna Kedua</span>
-                  <label class="pdt-custom-color-btn" style="flex:1" title="Warna kedua untuk motif 2-warna">
+                  <span class="pdt-label">Secondary Color</span>
+                  <label class="pdt-custom-color-btn" style="flex:1" title="Secondary color for two-tone motifs">
                     <input type="color" id="stitch-input-secondary-color" value="#18181c"
                       class="pdt-native-color-picker">
-                    <span>pilih warna aksen</span>
+                    <span>pick accent color</span>
                   </label>
                 </div>
               </div>
@@ -977,27 +977,27 @@
               <div class="photo-tab-panel" id="stitch-tab-panel-adjust">
                 <div class="pdt-section">
                   <div class="pdt-row">
-                    <span class="pdt-label">Skala Ukuran</span>
+                    <span class="pdt-label">Scale Size</span>
                     <input type="range" id="stitch-slider-scale" min="50" max="180" value="100" class="pdt-slider">
                     <span class="pdt-val" id="val-stitch-scale">100%</span>
                   </div>
                   <div class="pdt-row">
-                    <span class="pdt-label">Tebal Benang</span>
+                    <span class="pdt-label">Thread Thickness</span>
                     <input type="range" id="stitch-slider-thickness" min="70" max="150" value="100" class="pdt-slider">
                     <span class="pdt-val" id="val-stitch-thickness">100%</span>
                   </div>
                   <div class="pdt-row">
-                    <span class="pdt-label">Rotasi Motif</span>
+                    <span class="pdt-label">Motif Rotation</span>
                     <input type="range" id="stitch-slider-rotation" min="-180" max="180" value="0" class="pdt-slider">
                     <span class="pdt-val" id="val-stitch-rotation">0°</span>
                   </div>
                   <div class="pdt-row">
-                    <span class="pdt-label">Posisi Vertikal</span>
+                    <span class="pdt-label">Vertical Position</span>
                     <input type="range" id="stitch-slider-pos-y" min="-150" max="150" value="0" class="pdt-slider">
                     <span class="pdt-val" id="val-stitch-pos-y">0</span>
                   </div>
                   <div class="pdt-row">
-                    <span class="pdt-label">Posisi Horizontal</span>
+                    <span class="pdt-label">Horizontal Position</span>
                     <input type="range" id="stitch-slider-pos-x" min="-150" max="150" value="0" class="pdt-slider">
                     <span class="pdt-val" id="val-stitch-pos-x">0</span>
                   </div>
@@ -1016,7 +1016,7 @@
                     <span>save png</span>
                   </button>
                   <button type="button" class="photo-top-btn primary" id="btn-stitch-add-zine"
-                    style="flex:1; justify-content:center" title="Tambahkan langsung ke kanvas zine">
+                    style="flex:1; justify-content:center" title="Add directly to zine canvas">
                     <svg class="icon" viewBox="0 0 24 24" width="15" height="15">
                       <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" />
@@ -1070,14 +1070,14 @@
               <span class="pcl-title">03 layout</span>
               <div class="photo-split-dir-switcher cutout-layout-switcher" id="cutout-layout-switcher" role="group"
                 aria-label="cutout layout">
-                <button type="button" class="psd-btn active" data-co-layout="stacked" title="Stacked (Atas-Bawah)">
+                <button type="button" class="psd-btn active" data-co-layout="stacked" title="Stacked (Top-Bottom)">
                   <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="4" y="3" width="16" height="18" rx="2" />
                     <line x1="4" y1="12" x2="20" y2="12" />
                   </svg>
                   <span>stacked</span>
                 </button>
-                <button type="button" class="psd-btn" data-co-layout="side-by-side" title="Side by Side (Kanan-Kiri)">
+                <button type="button" class="psd-btn" data-co-layout="side-by-side" title="Side by Side (Left-Right)">
                   <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="4" width="18" height="16" rx="2" />
                     <line x1="12" y1="4" x2="12" y2="20" />
@@ -1085,7 +1085,7 @@
                   <span>side by side</span>
                 </button>
               </div>
-              <button type="button" class="co-swap-btn" id="btn-cutout-swap" title="Tukar posisi foto & warna">
+              <button type="button" class="co-swap-btn" id="btn-cutout-swap" title="Swap photo & color sides">
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="17 1 21 5 17 9" />
@@ -1101,7 +1101,7 @@
             <div class="pcl-section">
               <span class="pcl-title">06 play</span>
               <div class="co-play-actions">
-                <button type="button" class="co-play-btn primary" id="btn-cutout-sprinkle" title="Tabur bentuk acak">
+                <button type="button" class="co-play-btn primary" id="btn-cutout-sprinkle" title="Sprinkle random shapes">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z" />
                     <circle cx="19" cy="18" r="1.5" />
@@ -1109,10 +1109,10 @@
                   </svg>
                   <span>sprinkle</span>
                 </button>
-                <button type="button" class="co-play-btn" id="btn-cutout-undo" title="Batalkan langkah terakhir">
+                <button type="button" class="co-play-btn" id="btn-cutout-undo" title="Undo last action">
                   <span>undo</span>
                 </button>
-                <button type="button" class="co-play-btn" id="btn-cutout-restart" title="Hapus semua cut out">
+                <button type="button" class="co-play-btn" id="btn-cutout-restart" title="Clear all cutouts">
                   <span>restart</span>
                 </button>
               </div>
@@ -1169,33 +1169,31 @@
                 <div class="pdt-section">
                   <div class="pdt-sec-title">
                     <span class="pdt-sec-tag">02 COLOR</span>
-                    <span class="pdt-sec-val" id="text-co-color">#ffc8dd</span>
+                    <span class="pdt-sec-val" id="text-co-color">#211DF0</span>
                   </div>
                   <div class="pdt-color-picker-row">
                     <div class="pdt-palette-swatches" id="co-color-swatches">
-                      <button type="button" class="pdt-color-swatch" data-co-color="#ff3d8b" title="Hot Pink"
-                        style="background:#ff3d8b;"></button>
-                      <button type="button" class="pdt-color-swatch" data-co-color="#a3ff12" title="Neon Lime"
-                        style="background:#a3ff12;"></button>
-                      <button type="button" class="pdt-color-swatch" data-co-color="#27c8ff" title="Electric Cyan"
-                        style="background:#27c8ff;"></button>
-                      <button type="button" class="pdt-color-swatch" data-co-color="#111114" title="Void Black"
-                        style="background:#111114;"></button>
-                      <button type="button" class="pdt-color-swatch active" data-co-color="#ffc8dd" title="Blush Pink"
-                        style="background:#ffc8dd;"></button>
-                      <button type="button" class="pdt-color-swatch" data-co-color="#d8c8ff" title="Pastel Lilac"
-                        style="background:#d8c8ff;"></button>
-                      <button type="button" class="pdt-color-swatch" data-co-color="#bde0fe" title="Powder Blue"
-                        style="background:#bde0fe;"></button>
-                      <button type="button" class="pdt-color-swatch" data-co-color="#fff3b0" title="Butter Yellow"
-                        style="background:#fff3b0;"></button>
-                      <button type="button" class="pdt-color-swatch" data-co-color="#ffd6ba" title="Warm Peach"
-                        style="background:#ffd6ba;"></button>
-                      <button type="button" class="pdt-color-swatch" data-co-color="#f5f2eb" title="Warm Cream"
-                        style="background:#f5f2eb;"></button>
+                      <button type="button" class="pdt-color-swatch active" data-co-color="#211DF0" title="Cobalt Blue"
+                        style="background:#211DF0;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#FE6A00" title="Vibrant Orange"
+                        style="background:#FE6A00;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#E1EF45" title="Acid Lime"
+                        style="background:#E1EF45;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#D51330" title="Crimson Red"
+                        style="background:#D51330;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#F5D153" title="Marigold Yellow"
+                        style="background:#F5D153;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#92CC5C" title="Sage Green"
+                        style="background:#92CC5C;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#36198E" title="Deep Violet"
+                        style="background:#36198E;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#F1F1F1" title="Off White"
+                        style="background:#F1F1F1;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#1F1F1F" title="Charcoal Black"
+                        style="background:#1F1F1F;"></button>
                     </div>
                     <label class="pdt-custom-color-btn" title="Pick your own color">
-                      <input type="color" id="co-input-custom-color" value="#ffc8dd" class="pdt-native-color-picker">
+                      <input type="color" id="co-input-custom-color" value="#211DF0" class="pdt-native-color-picker">
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="10" />
                         <path d="M12 2a10 10 0 0 1 0 20" />
@@ -1262,7 +1260,7 @@
                     </button>
                   </div>
                   <div class="co-constellation-bar hidden" id="co-constellation-bar">
-                    <span class="co-constellation-tip">klik untuk sambung garis bintang</span>
+                    <span class="co-constellation-tip">click to connect star lines</span>
                     <button type="button" class="co-play-btn co-new-chain-btn" id="btn-co-new-chain">new line</button>
                   </div>
                 </div>
@@ -1291,14 +1289,14 @@
                 </div>
                 <div class="pdt-row toggle-row">
                   <span class="pdt-label">Playful Shape Tilt</span>
-                  <label class="pdt-toggle" title="Putar sedikit sudut tiap bentuk agar natural">
+                  <label class="pdt-toggle" title="Slightly tilt each shape for a natural look">
                     <input type="checkbox" id="co-toggle-tilt" checked>
                     <span class="toggle-slider"></span>
                   </label>
                 </div>
                 <div class="pdt-row toggle-row">
                   <span class="pdt-label">Show Fold Line</span>
-                  <label class="pdt-toggle" title="Tampilkan garis lipatan antara foto dan warna">
+                  <label class="pdt-toggle" title="Show fold line between photo and color">
                     <input type="checkbox" id="co-toggle-fold" checked>
                     <span class="toggle-slider"></span>
                   </label>
@@ -1351,7 +1349,7 @@
         </div>
         <div class="top-actions">
           <div class="top-mode-pill" role="group" aria-label="design mode">
-            <button type="button" class="mode-tab active" id="tab-mode-framed" title="Frames (1 page 1 desain)"
+            <button type="button" class="mode-tab active" id="tab-mode-framed" title="Frames (1 page 1 design)"
               aria-label="frames mode">
               <svg class="icon" viewBox="0 0 24 24">
                 <rect x="3" y="3" width="7" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.8" />
@@ -1359,7 +1357,7 @@
                 <rect x="3" y="13" width="7" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.8" />
                 <rect x="14" y="13" width="7" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.8" />
               </svg>
-              <span>1 page 1 desain</span>
+              <span>1 page 1 design</span>
             </button>
             <button type="button" class="mode-tab" id="tab-mode-free" title="Free (seamless canvas)"
               aria-label="free design mode">

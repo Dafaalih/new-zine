@@ -19,7 +19,7 @@
     ratio: '3:4',
     layout: 'stacked', // 'stacked' | 'side-by-side'
     swapped: false,    // false: photo top/left, color bottom/right
-    color: '#ffc8dd',
+    color: '#211DF0',
     shape: 'stars',    // 'stars' | 'starburst' | 'squares' | 'circles' | 'hearts' | 'sparkles' | 'constellation'
     size: 68,          // diameter-ish size in reference px (relative to 1080w)
     tiltShapes: true,
@@ -518,7 +518,7 @@
     state.stamps = [];
     state.currentChainId++;
     render();
-    if (window.toast) window.toast('cut out di-reset!');
+    if (window.toast) window.toast('cut out cleared!');
   }
 
   function sprinkle() {
@@ -670,14 +670,14 @@
     link.download = 'cut-out-' + state.ratio.replace(':', 'x') + '-' + Date.now() + '.png';
     link.href = cv.toDataURL('image/png');
     link.click();
-    if (window.toast) window.toast('cut out berhasil disimpan ke unduhan!');
+    if (window.toast) window.toast('cut out saved to downloads!');
   }
 
   function addToZine() {
     const cv = generateExportCanvas();
     const dataUrl = cv.toDataURL('image/png');
     if (window.ZinePhotoEditor && window.ZinePhotoEditor.insertImageToActiveCanvas) {
-      window.ZinePhotoEditor.insertImageToActiveCanvas(dataUrl, 'cut out ditambahkan ke kanvas zine!');
+      window.ZinePhotoEditor.insertImageToActiveCanvas(dataUrl, 'cut out added to zine canvas!');
     }
   }
 
@@ -864,7 +864,7 @@
 
     document.getElementById('btn-co-new-chain')?.addEventListener('click', () => {
       state.currentChainId++;
-      if (window.toast) window.toast('garis constellation baru dimulai');
+      if (window.toast) window.toast('new constellation line started');
     });
 
     // Size slider

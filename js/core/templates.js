@@ -96,7 +96,7 @@
           strokeDashArray: [6, 4]
         });
 
-        const photoHint = new fabric.IText('[ drop foto di sini ]', {
+        const photoHint = new fabric.IText('[ drop photo here ]', {
           left: fx + fw / 2,
           top: fy + 370,
           originX: 'center',
@@ -175,7 +175,7 @@
           angle: 1.5
         });
 
-        const innerHint = new fabric.IText('FOTO 35MM', {
+        const innerHint = new fabric.IText('35MM PHOTO', {
           left: fx + fw / 2,
           top: fy + 180,
           originX: 'center',
@@ -699,7 +699,7 @@
     canvas.requestRenderAll();
     if (window.ZineApp?.queueHistory) window.ZineApp.queueHistory();
     if (window.ZineApp?.markChange) window.ZineApp.markChange();
-    if (window.ZineApp?.toast) window.ZineApp.toast(`Berhasil ditukar: ${src.label} ⇄ ${dst.label}`);
+    if (window.ZineApp?.toast) window.ZineApp.toast(`Swapped: ${src.label} ⇄ ${dst.label}`);
 
     // Reopen drawer to reflect updated state
     openTemplatesDrawer();
@@ -761,13 +761,13 @@
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M7 16V4M7 4L3 8M7 4L11 8M17 8V20M17 20L21 16M17 20L13 16"/>
             </svg>
-            <span>Tukar Isi Halaman (Frame Swap)</span>
+            <span>Swap Page Content (Frame Swap)</span>
           </div>
           <div class="tmpl-swap-row">
             <select id="tmplSwapSelect" class="tmpl-select">
               ${swapOptions}
             </select>
-            <button type="button" id="tmplBtnDoSwap" class="tmpl-swap-action-btn">Tukar</button>
+            <button type="button" id="tmplBtnDoSwap" class="tmpl-swap-action-btn">Swap</button>
           </div>
         </div>
 

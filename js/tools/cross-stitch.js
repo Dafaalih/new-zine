@@ -22,103 +22,103 @@
   const MOTIFS = [
     {
       id: 'bow',
-      name: 'Pita Kristik (Bow)',
+      name: 'Cross Stitch Bow',
       type: 'procedural',
       pattern: 'bow',
       defaultColor: '#ff6b9d',
-      desc: 'Pita kristik simetris manis'
+      desc: 'Symmetric stitched bow motif'
     },
     {
       id: 'unicorn',
-      name: 'Kuda Unicorn (Sea-Unicorn)',
+      name: 'Sea-Unicorn',
       type: 'procedural',
       pattern: 'unicorn',
       defaultColor: '#2a9d8f',
       defaultSecondary: '#ff6b9d',
       twoTone: true,
-      desc: 'Kuda unicorn mitologi kristik authentic'
+      desc: 'Authentic mythical cross-stitch unicorn'
     },
     {
       id: 'lily',
-      name: 'Bunga Bakung (Lily of Valley)',
+      name: 'Lily of the Valley',
       type: 'procedural',
       pattern: 'lily',
       defaultColor: '#2a9d8f',
       defaultSecondary: '#ffffff',
       twoTone: true,
-      desc: 'Bunga bakung lonceng bertingkat anggun'
+      desc: 'Tiered botanical bell flowers'
     },
     {
       id: 'medallion',
-      name: 'Medali Kristik (Blackwork Medallion)',
+      name: 'Blackwork Medallion',
       type: 'procedural',
       pattern: 'medallion',
       defaultColor: '#18181c',
-      desc: 'Medali spiral 4-sisi blackwork simetris'
+      desc: 'Symmetric 4-fold blackwork spiral medallion'
     },
     {
       id: 'filigree',
-      name: 'Renda Vintage (Teal Filigree)',
+      name: 'Vintage Filigree',
       type: 'procedural',
       pattern: 'filigree',
       defaultColor: '#2a9d8f',
-      desc: 'Ornamen renda bordir vertikal klasik'
+      desc: 'Classic vertical embroidered lace ornament'
     },
     {
       id: 'ornament',
-      name: 'Mahkota Klasik (Royal Emblem)',
+      name: 'Royal Emblem',
       type: 'procedural',
       pattern: 'ornament',
       defaultColor: '#ff6b9d',
-      desc: 'Emblem mahkota simetris vertikal'
+      desc: 'Symmetric vertical crown emblem'
     },
     {
       id: 'rose',
-      name: 'Bunga Mawar (Rose & Stem)',
+      name: 'Rose & Stem',
       type: 'procedural',
       pattern: 'rose',
       defaultColor: '#2a9d8f',
       defaultSecondary: '#e63946',
       twoTone: true,
-      desc: 'Mawar kuncup mekar dengan tangkai daun'
+      desc: 'Blooming rose with stem and leaves'
     },
     {
       id: 'ribbon',
-      name: 'Pita Editorial (Serpentine S)',
+      name: 'Editorial Ribbon (Serpentine S)',
       type: 'ribbon',
       defaultColor: '#18181c',
-      desc: 'Pita berkelok ala poster editorial'
+      desc: 'Flowing editorial poster ribbon'
     },
     {
       id: 'heart',
-      name: 'Hati (Cross Stitch Heart)',
+      name: 'Cross Stitch Heart',
       type: 'procedural',
       pattern: 'heart',
       defaultColor: '#e63946',
-      desc: 'Simbol cinta kristik'
+      desc: 'Classic stitched heart symbol'
     },
     {
       id: 'star',
-      name: 'Bintang Salju (Starburst)',
+      name: 'Starburst',
       type: 'procedural',
       pattern: 'star',
       defaultColor: '#2a9d8f',
-      desc: 'Bintang kristik 8 penjuru'
+      desc: '8-pointed cross-stitch star'
     },
     {
       id: 'corner',
-      name: 'Bingkai Sudut (Corner Frame)',
+      name: 'Corner Frame',
       type: 'procedural',
       pattern: 'corner',
       defaultColor: '#18181c',
-      desc: 'Bingkai sudut untuk tata letak halaman'
+      desc: 'Corner border for page layouts'
     },
     {
       id: 'text',
-      name: 'Teks Jahitan (Pinyon Script)',
+      name: 'Stitched Text (Pinyon Script)',
       type: 'text',
       defaultColor: '#ff6b9d',
-      desc: 'Teks kaligrafi anggun font Pinyon Script'
+      desc: 'Calligraphy cross-stitch text in Pinyon Script'
     }
   ];
 
@@ -893,7 +893,7 @@
       if (cb) cb();
     };
     img.onerror = () => {
-      console.warn('Gagal memuat motif:', motif.id);
+      console.warn('Failed to load motif:', motif.id);
     };
     img.src = src;
   }
@@ -926,7 +926,7 @@
     link.download = `cross-stitch-${state.activeMotif}-${Date.now()}.png`;
     link.href = cv.toDataURL('image/png');
     link.click();
-    if (window.toast) window.toast('ornamen kristik berhasil diunduh (PNG)!');
+    if (window.toast) window.toast('cross-stitch ornament downloaded (PNG)!');
   }
 
   function addStitchToActiveZine() {
@@ -961,7 +961,7 @@
       canvas.requestRenderAll();
 
       if (window.showScreen) window.showScreen('editor');
-      if (window.toast) window.toast('ornamen kristik ditambahkan ke kanvas zine!');
+      if (window.toast) window.toast('cross-stitch ornament added to zine canvas!');
     });
   }
 
@@ -983,7 +983,7 @@
       <div class="props-body">
         <!-- Motif Cards Grid -->
         <div class="props-group">
-          <label class="props-label">PILIH MOTIF KRISTIK</label>
+          <label class="props-label">SELECT STITCH MOTIF</label>
           <div class="stitch-drawer-grid">
             ${MOTIFS.map(m => `
               <button type="button" class="stitch-motif-card ${state.activeMotif === m.id ? 'active' : ''}" data-motif="${m.id}" title="${m.desc}">
@@ -997,7 +997,7 @@
         <!-- Color Swatches & Picker -->
         <div class="props-group">
           <div class="props-row" style="margin-bottom:6px">
-            <label class="props-label" style="margin:0">WARNA BENANG</label>
+            <label class="props-label" style="margin:0">THREAD COLOR</label>
             <span class="props-val" id="text-drawer-color">${state.primaryColor}</span>
           </div>
           <div class="pdt-palette-swatches" id="stitch-drawer-swatches" style="margin-bottom:8px">
@@ -1007,20 +1007,20 @@
           </div>
           <label class="pdt-custom-color-btn" style="width:100%">
             <input type="color" id="stitch-drawer-native-color" value="${state.primaryColor}" class="pdt-native-color-picker">
-            <span>pilih warna kustom</span>
+            <span>pick custom color</span>
           </label>
         </div>
 
         <!-- Text input if text motif is selected -->
         <div class="props-group" id="group-drawer-stitch-text" style="display:${state.activeMotif === 'text' ? 'block' : 'none'}">
-          <label class="props-label">KATA / TEKS KRISTIK</label>
-          <input type="text" id="input-drawer-stitch-text" value="${state.customText}" class="pdt-input-text" maxlength="15" placeholder="Tulis kata...">
+          <label class="props-label">STITCH TEXT</label>
+          <input type="text" id="input-drawer-stitch-text" value="${state.customText}" class="pdt-input-text" maxlength="15" placeholder="Type text...">
         </div>
 
         <!-- Scale Slider -->
         <div class="props-group">
           <div class="props-row">
-            <label class="props-label" style="margin:0">SKALA UKURAN</label>
+            <label class="props-label" style="margin:0">SCALE SIZE</label>
             <span class="props-val" id="text-drawer-stitch-scale">${Math.round(state.scale * 100)}%</span>
           </div>
           <input type="range" id="slider-drawer-stitch-scale" min="50" max="180" value="${Math.round(state.scale * 100)}" class="pdt-slider" style="width:100%">
@@ -1029,7 +1029,7 @@
         <!-- Add Button -->
         <button type="button" class="pill pill-primary" id="btn-drawer-add-stitch" style="width:100%;margin-top:10px;justify-content:center">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          <span>masukkan ke halaman</span>
+          <span>add to page</span>
         </button>
       </div>
     `;

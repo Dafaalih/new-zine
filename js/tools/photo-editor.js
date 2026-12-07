@@ -18,7 +18,7 @@ const EMBEDDED_MASKS = {
   const FRAMES = [
     {
       id: 'roses',
-      name: 'Rose Bouquet (Mawar)',
+      name: 'Rose Bouquet',
       icon: '🌹',
       iconSvg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c2-2 5-1 5 2 0 4-5 6-5 6s-5-2-5-6c0-3 3-4 5-2z"/><path d="M12 12v9"/><path d="M12 15c-2.5 0-4-1.5-4-3"/><path d="M12 17c2.5 0 4-1.5 4-3"/></svg>'
     },
@@ -36,7 +36,7 @@ const EMBEDDED_MASKS = {
     },
     {
       id: 'snowflake1',
-      name: 'Snowflake 1 (Salju)',
+      name: 'Snowflake 1',
       icon: '❄️',
       iconSvg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="5" y1="5" x2="19" y2="19"/><line x1="5" y1="19" x2="19" y2="5"/><circle cx="12" cy="12" r="2.2"/></svg>'
     },
@@ -68,8 +68,8 @@ const EMBEDDED_MASKS = {
   ];
 
   const PAPERS = [
-    { id: 'lace', name: 'White Lace (Renda)', src: 'assets/sample/lace_clean.jpg', bg: '#f6f6f9', isLace: true },
-    { id: 'aida', name: 'Aida Cloth (Kain Kristik)', bg: '#f5f1e6', isAida: true },
+    { id: 'lace', name: 'White Lace', src: 'assets/sample/lace_clean.jpg', bg: '#f6f6f9', isLace: true },
+    { id: 'aida', name: 'Aida Cloth', bg: '#f5f1e6', isAida: true },
     { id: 'folded', name: 'Folded Paper', bg: '#fbf9f4' },
     { id: 'wrinkled', name: 'Wrinkled Paper', src: 'assets/overlay/Texturelabs_Paper_128M.jpg', bg: '#f5f2eb' },
     { id: 'watercolor', name: 'Watercolor Paper', bg: '#f7f6f2', isWatercolor: true },
@@ -289,7 +289,7 @@ const EMBEDDED_MASKS = {
       img.onload = () => {
         state.currentImage = img;
         render();
-        if (window.toast) window.toast('foto berhasil diunggah!');
+        if (window.toast) window.toast('photo uploaded!');
       };
       img.src = e.target.result;
     };
@@ -2026,7 +2026,7 @@ const EMBEDDED_MASKS = {
         state.pixelSize = parseInt(e.target.value, 10);
         const valEl = document.getElementById('val-range-pixel');
         if (valEl) {
-          valEl.textContent = state.pixelSize === 0 ? 'Off (foto asli)' : state.pixelSize + 'px';
+          valEl.textContent = state.pixelSize === 0 ? 'Off (original photo)' : state.pixelSize + 'px';
         }
         render();
       });
@@ -2241,7 +2241,7 @@ const EMBEDDED_MASKS = {
               if (txt) txt.textContent = 'Custom Graphic';
               document.querySelectorAll('#emboss-motif-grid .pdt-frame-item').forEach(i => i.classList.remove('active'));
               renderEmboss();
-              if (window.toast) window.toast('grafis emboss kustom diunggah!');
+              if (window.toast) window.toast('custom emboss graphic uploaded!');
             };
             img.src = ev.target.result;
           };
@@ -2376,7 +2376,7 @@ const EMBEDDED_MASKS = {
       link.download = 'blind-emboss-' + state.emboss.material + '-' + Date.now() + '.png';
       link.href = cv.toDataURL('image/png');
       link.click();
-      if (window.toast) window.toast('emboss art berhasil disimpan ke unduhan!');
+      if (window.toast) window.toast('emboss art saved to downloads!');
       return;
     }
 
@@ -2386,7 +2386,7 @@ const EMBEDDED_MASKS = {
     link.download = prefix + Date.now() + '.png';
     link.href = cv.toDataURL('image/png');
     link.click();
-    const toastMsg = state.effectType === 'cross-stitch' ? 'karya cross-stitch berhasil diunduh!' : 'foto berhasil disimpan ke unduhan!';
+    const toastMsg = state.effectType === 'cross-stitch' ? 'cross-stitch artwork downloaded!' : 'photo saved to downloads!';
     if (window.toast) window.toast(toastMsg);
   }
 
@@ -2395,13 +2395,13 @@ const EMBEDDED_MASKS = {
       const cv = cvEmboss;
       if (!cv) return;
       const dataUrl = cv.toDataURL('image/png');
-      insertImageToActiveCanvas(dataUrl, 'emboss art ditambahkan ke kanvas zine!');
+      insertImageToActiveCanvas(dataUrl, 'emboss art added to zine canvas!');
       return;
     }
 
     const cv = generateHighResCardCanvas();
     const dataUrl = cv.toDataURL('image/png');
-    const toastMsg = state.effectType === 'cross-stitch' ? 'karya cross-stitch ditambahkan ke kanvas zine!' : 'foto pixel art ditambahkan ke kanvas zine!';
+    const toastMsg = state.effectType === 'cross-stitch' ? 'cross-stitch artwork added to zine canvas!' : 'pixel art photo added to zine canvas!';
     insertImageToActiveCanvas(dataUrl, toastMsg);
   }
 
@@ -2435,7 +2435,7 @@ const EMBEDDED_MASKS = {
       canvas.requestRenderAll();
 
       if (window.showScreen) window.showScreen('editor');
-      if (window.toast) window.toast(toastMsg || 'gambar ditambahkan ke kanvas zine!');
+      if (window.toast) window.toast(toastMsg || 'image added to zine canvas!');
     });
   }
 
