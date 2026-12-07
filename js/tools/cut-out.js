@@ -1,8 +1,8 @@
 /**
  * CUT OUT — INTERACTIVE SPLIT COLLAGE & SHAPE STAMP EDITOR (cut-out.js)
- * Interactive split photo/color canvas where drawing stamps cutouts on either side:
- * - Drawing on photo side punches shapes filled with the selected solid color.
- * - Drawing on color side punches shapes revealing the underlying cropped photo.
+ * Interactive split photo/color canvas where drawing stamps cutouts symmetrically on BOTH halves:
+ * - Photo half shows solid color cutouts at each stamped coordinate.
+ * - Color half reveals the exact matching spot of the underlying cropped photo.
  */
 (function () {
   'use strict';
@@ -20,7 +20,7 @@
     layout: 'stacked', // 'stacked' | 'side-by-side'
     swapped: false,    // false: photo top/left, color bottom/right
     color: '#ffc8dd',
-    shape: 'stars',    // 'stars' | 'circles' | 'hearts'
+    shape: 'stars',    // 'stars' | 'starburst' | 'squares' | 'circles' | 'hearts' | 'sparkles' | 'constellation'
     size: 68,          // diameter-ish size in reference px (relative to 1080w)
     tiltShapes: true,
     showFoldLine: true,
@@ -33,7 +33,8 @@
       offsetX: 0, // normalized -1..1 of max pan range
       offsetY: 0
     },
-    stamps: [],     // { side: 'photo'|'color', nx, ny, shape, size, rot }
+    stamps: [],     // { nx, ny, shape, size, rot, chainId }
+    currentChainId: 1,
     undoStack: [],  // snapshots of stamps length or full arrays
     initialized: false
   };
@@ -42,11 +43,16 @@
   let cardEl = null;
   let stageEl = null;
 
+  // Offscreen reusable canvases for identical dual-side mask compositing
+  const maskCv = document.createElement('canvas');
+  const tintedMaskCv = document.createElement('canvas');
+  const photoCutCv = document.createElement('canvas');
+
   // Drawing pointer tracking
   let isDrawing = false;
   let strokeSnapshot = null;
   let lastStampCanvasPos = null;
-  let hoverPos = null;
+  let hoverHalfNorm = null; // { nx, ny }
 
   // Crop modal state
   let cropTemp = { zoom: 1, offsetX: 0, offsetY: 0 };
@@ -102,6 +108,51 @@
     ctx.closePath();
   }
 
+  function traceStarburstPath(ctx, cx, cy, outerR, rotRad) {
+    const spikes = 12;
+    const innerR = outerR * 0.45;
+    const step = Math.PI / spikes;
+    let angle = -Math.PI / 2 + (rotRad || 0);
+
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+      angle += step;
+    }
+    ctx.closePath();
+  }
+
+  function traceSquarePath(ctx, cx, cy, r, rotRad) {
+    const half = r * 0.78;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (rotRad) ctx.rotate(rotRad * 0.35);
+    ctx.beginPath();
+    ctx.rect(-half, -half, half * 2, half * 2);
+    ctx.closePath();
+    ctx.restore();
+  }
+
+  function traceSparklePath(ctx, cx, cy, r, rotRad) {
+    const outer = r * 1.05;
+    const inner = r * 0.32;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (rotRad) ctx.rotate(rotRad * 0.4);
+    ctx.beginPath();
+    ctx.moveTo(0, -outer);
+    ctx.quadraticCurveTo(inner * 0.5, -inner * 0.5, outer, 0);
+    ctx.quadraticCurveTo(inner * 0.5, inner * 0.5, 0, outer);
+    ctx.quadraticCurveTo(-inner * 0.5, inner * 0.5, -outer, 0);
+    ctx.quadraticCurveTo(-inner * 0.5, -inner * 0.5, 0, -outer);
+    ctx.closePath();
+    ctx.restore();
+  }
+
   function traceHeartPath(ctx, cx, cy, r, rotRad) {
     ctx.save();
     ctx.translate(cx, cy);
@@ -124,7 +175,14 @@
       ctx.closePath();
     } else if (shape === 'hearts') {
       traceHeartPath(ctx, cx, cy, radius * 0.85, rotRad);
+    } else if (shape === 'squares') {
+      traceSquarePath(ctx, cx, cy, radius, rotRad);
+    } else if (shape === 'starburst') {
+      traceStarburstPath(ctx, cx, cy, radius * 1.08, rotRad);
+    } else if (shape === 'sparkles') {
+      traceSparklePath(ctx, cx, cy, radius, rotRad);
     } else {
+      // 'stars' & 'constellation' nodes use crisp 5-point star
       traceStarPath(ctx, cx, cy, radius, rotRad);
     }
   }
@@ -160,7 +218,6 @@
   function drawCroppedPhoto(ctx, rect, cropState) {
     const img = getActivePhoto();
     if (!img) {
-      // Soft placeholder gradient if no photo yet
       const grad = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
       grad.addColorStop(0, '#dfe5ef');
       grad.addColorStop(0.5, '#e8e6e1');
@@ -182,8 +239,54 @@
   }
 
   /* ============================================================
-     MAIN RENDER PIPELINE
+     UNIFIED DUAL-HALF MASK & RENDER PIPELINE
      ============================================================ */
+  function buildHalfMask(halfW, halfH, baseScale) {
+    maskCv.width = halfW;
+    maskCv.height = halfH;
+    const mctx = maskCv.getContext('2d');
+    mctx.clearRect(0, 0, halfW, halfH);
+    mctx.fillStyle = '#ffffff';
+    mctx.strokeStyle = '#ffffff';
+    mctx.lineCap = 'round';
+    mctx.lineJoin = 'round';
+
+    // Draw constellation connecting lines first
+    const chains = {};
+    for (let i = 0; i < state.stamps.length; i++) {
+      const s = state.stamps[i];
+      if (s.shape === 'constellation' && s.chainId) {
+        if (!chains[s.chainId]) chains[s.chainId] = [];
+        chains[s.chainId].push(s);
+      }
+    }
+
+    Object.keys(chains).forEach(cid => {
+      const pts = chains[cid];
+      if (pts.length < 2) return;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        mctx.beginPath();
+        mctx.lineWidth = Math.max(2.5, Math.min(a.size, b.size) * 0.08 * baseScale);
+        mctx.moveTo(a.nx * halfW, a.ny * halfH);
+        mctx.lineTo(b.nx * halfW, b.ny * halfH);
+        mctx.stroke();
+      }
+    });
+
+    // Draw all cutout shapes onto the unified mask
+    for (let i = 0; i < state.stamps.length; i++) {
+      const s = state.stamps[i];
+      const cx = s.nx * halfW;
+      const cy = s.ny * halfH;
+      const r = (s.size * 0.65) * baseScale;
+      const rot = state.tiltShapes ? (s.rot || 0) : 0;
+      traceShape(mctx, s.shape, cx, cy, r, rot);
+      mctx.fill();
+    }
+  }
+
   function renderToCanvas(targetCanvas, includeWatermark) {
     if (!targetCanvas) return;
     const cfg = getRatioCfg();
@@ -196,48 +299,51 @@
     ctx.clearRect(0, 0, W, H);
 
     const { photoRect, colorRect } = getHalves(W, H);
+    const halfW = photoRect.w;
+    const halfH = photoRect.h;
     const baseScale = Math.min(W, H) / 1080;
 
-    // 1. Render Photo Side (photo background + solid-color shape cutouts)
+    // Build shared single-source-of-truth stencil mask
+    buildHalfMask(halfW, halfH, baseScale);
+
+    // Prepare solid color mask overlay for the Photo Half
+    tintedMaskCv.width = halfW;
+    tintedMaskCv.height = halfH;
+    const tctx = tintedMaskCv.getContext('2d');
+    tctx.clearRect(0, 0, halfW, halfH);
+    tctx.fillStyle = state.color;
+    tctx.fillRect(0, 0, halfW, halfH);
+    tctx.globalCompositeOperation = 'destination-in';
+    tctx.drawImage(maskCv, 0, 0);
+    tctx.globalCompositeOperation = 'source-over';
+
+    // Prepare cropped-photo cutouts for the Color Half
+    photoCutCv.width = colorRect.w;
+    photoCutCv.height = colorRect.h;
+    const pctx = photoCutCv.getContext('2d');
+    pctx.clearRect(0, 0, colorRect.w, colorRect.h);
+    drawCroppedPhoto(pctx, { x: 0, y: 0, w: colorRect.w, h: colorRect.h }, state.crop);
+    pctx.globalCompositeOperation = 'destination-in';
+    pctx.drawImage(maskCv, 0, 0, colorRect.w, colorRect.h);
+    pctx.globalCompositeOperation = 'source-over';
+
+    // 1. Render Photo Half (Cropped Photo + Solid Color Cutouts matching mask)
     ctx.save();
     ctx.beginPath();
     ctx.rect(photoRect.x, photoRect.y, photoRect.w, photoRect.h);
     ctx.clip();
     drawCroppedPhoto(ctx, photoRect, state.crop);
-
-    state.stamps.forEach(s => {
-      if (s.side !== 'photo') return;
-      const cx = photoRect.x + s.nx * photoRect.w;
-      const cy = photoRect.y + s.ny * photoRect.h;
-      const r = (s.size * 0.65) * baseScale;
-      const rot = state.tiltShapes ? (s.rot || 0) : 0;
-      ctx.fillStyle = state.color;
-      traceShape(ctx, s.shape, cx, cy, r, rot);
-      ctx.fill();
-    });
+    ctx.drawImage(tintedMaskCv, photoRect.x, photoRect.y);
     ctx.restore();
 
-    // 2. Render Color Side (solid color background + photo-revealing shape cutouts)
+    // 2. Render Color Half (Solid Color + Cropped Photo Cutouts matching exact same mask)
     ctx.save();
     ctx.beginPath();
     ctx.rect(colorRect.x, colorRect.y, colorRect.w, colorRect.h);
     ctx.clip();
     ctx.fillStyle = state.color;
     ctx.fillRect(colorRect.x, colorRect.y, colorRect.w, colorRect.h);
-
-    state.stamps.forEach(s => {
-      if (s.side !== 'color') return;
-      const cx = colorRect.x + s.nx * colorRect.w;
-      const cy = colorRect.y + s.ny * colorRect.h;
-      const r = (s.size * 0.65) * baseScale;
-      const rot = state.tiltShapes ? (s.rot || 0) : 0;
-
-      ctx.save();
-      traceShape(ctx, s.shape, cx, cy, r, rot);
-      ctx.clip();
-      drawCroppedPhoto(ctx, colorRect, state.crop);
-      ctx.restore();
-    });
+    ctx.drawImage(photoCutCv, colorRect.x, colorRect.y);
     ctx.restore();
 
     // 3. Fold line crease between halves
@@ -273,19 +379,34 @@
       ctx.restore();
     }
 
-    // 4. Subtle hover ghost outline (preview only, not exported)
-    if (!includeWatermark && hoverPos) {
-      const half = hitTestSide(hoverPos.x, hoverPos.y, W, H);
-      if (half) {
-        const r = (state.size * 0.65) * baseScale;
-        ctx.save();
-        ctx.strokeStyle = half === 'photo' ? state.color : 'rgba(255,255,255,0.85)';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([6, 5]);
-        traceShape(ctx, state.shape, hoverPos.x, hoverPos.y, r, 0);
-        ctx.stroke();
-        ctx.restore();
-      }
+    // 4. Mirrored Hover Ghost Preview on BOTH halves (preview only)
+    if (!includeWatermark && hoverHalfNorm) {
+      const r = (state.size * 0.65) * baseScale;
+      ctx.save();
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
+
+      // Preview on Photo Half
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(photoRect.x, photoRect.y, photoRect.w, photoRect.h);
+      ctx.clip();
+      ctx.strokeStyle = state.color;
+      traceShape(ctx, state.shape, photoRect.x + hoverHalfNorm.nx * photoRect.w, photoRect.y + hoverHalfNorm.ny * photoRect.h, r, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      // Preview on Color Half
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(colorRect.x, colorRect.y, colorRect.w, colorRect.h);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      traceShape(ctx, state.shape, colorRect.x + hoverHalfNorm.nx * colorRect.w, colorRect.y + hoverHalfNorm.ny * colorRect.h, r, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
     }
 
     // 5. Watermark for export
@@ -315,7 +436,7 @@
     const hintEl = document.getElementById('cutout-stage-hint');
     if (hintEl) {
       const modeLabel = state.layout === 'side-by-side' ? 'side by side' : 'stacked';
-      hintEl.textContent = `draw on either side · ${modeLabel} saves at ${cfg.W} × ${cfg.H}`;
+      hintEl.textContent = `draw on either side (mirrored) · ${modeLabel} saves at ${cfg.W} × ${cfg.H}`;
     }
 
     renderToCanvas(canvasEl, false);
@@ -324,13 +445,19 @@
   /* ============================================================
      INTERACTIVE DRAWING & HISTORY
      ============================================================ */
-  function hitTestSide(x, y, W, H) {
+  function canvasPointToHalfNorm(x, y, W, H) {
     const { photoRect, colorRect } = getHalves(W, H);
     if (x >= photoRect.x && x <= photoRect.x + photoRect.w && y >= photoRect.y && y <= photoRect.y + photoRect.h) {
-      return 'photo';
+      return {
+        nx: Math.max(0, Math.min(1, (x - photoRect.x) / photoRect.w)),
+        ny: Math.max(0, Math.min(1, (y - photoRect.y) / photoRect.h))
+      };
     }
     if (x >= colorRect.x && x <= colorRect.x + colorRect.w && y >= colorRect.y && y <= colorRect.y + colorRect.h) {
-      return 'color';
+      return {
+        nx: Math.max(0, Math.min(1, (x - colorRect.x) / colorRect.w)),
+        ny: Math.max(0, Math.min(1, (y - colorRect.y) / colorRect.h))
+      };
     }
     return null;
   }
@@ -348,22 +475,17 @@
 
   function placeStampAtCanvasPoint(x, y) {
     const cfg = getRatioCfg();
-    const { photoRect, colorRect } = getHalves(cfg.W, cfg.H);
-    const side = hitTestSide(x, y, cfg.W, cfg.H);
-    if (!side) return false;
+    const norm = canvasPointToHalfNorm(x, y, cfg.W, cfg.H);
+    if (!norm) return false;
 
-    const r = side === 'photo' ? photoRect : colorRect;
-    const nx = Math.max(0, Math.min(1, (x - r.x) / r.w));
-    const ny = Math.max(0, Math.min(1, (y - r.y) / r.h));
-    const rot = (Math.random() - 0.5) * 0.72; // playful angle in radians
-
+    const rot = (Math.random() - 0.5) * 0.72;
     state.stamps.push({
-      side,
-      nx,
-      ny,
+      nx: norm.nx,
+      ny: norm.ny,
       shape: state.shape,
       size: state.size,
-      rot
+      rot,
+      chainId: state.shape === 'constellation' ? state.currentChainId : null
     });
     return true;
   }
@@ -394,37 +516,60 @@
     if (!state.stamps.length) return;
     state.undoStack.push(state.stamps.slice());
     state.stamps = [];
+    state.currentChainId++;
     render();
     if (window.toast) window.toast('cut out di-reset!');
   }
 
   function sprinkle() {
     const cfg = getRatioCfg();
-    const { photoRect, colorRect } = getHalves(cfg.W, cfg.H);
+    const { photoRect } = getHalves(cfg.W, cfg.H);
     const prevLen = state.stamps.length;
-    const countPerSide = 7;
 
-    ['photo', 'color'].forEach(side => {
-      const rect = side === 'photo' ? photoRect : colorRect;
-      const minDist = Math.max(36, state.size * 1.15);
+    if (state.shape === 'constellation') {
+      // Spawn 3 organic 4-to-5 star constellations
+      const clusters = 3;
+      for (let c = 0; c < clusters; c++) {
+        state.currentChainId++;
+        const cid = state.currentChainId;
+        const nodes = 4 + Math.floor(Math.random() * 2);
+        let cx = 0.16 + Math.random() * 0.68;
+        let cy = 0.16 + Math.random() * 0.68;
+
+        for (let n = 0; n < nodes; n++) {
+          state.stamps.push({
+            nx: Math.max(0.06, Math.min(0.94, cx)),
+            ny: Math.max(0.08, Math.min(0.92, cy)),
+            shape: 'constellation',
+            size: Math.min(state.size, 46),
+            rot: (Math.random() - 0.5) * 0.6,
+            chainId: cid
+          });
+          const angle = Math.random() * Math.PI * 2;
+          const stepX = 0.12 + Math.random() * 0.14;
+          const stepY = 0.12 + Math.random() * 0.16;
+          cx += Math.cos(angle) * stepX;
+          cy += Math.sin(angle) * stepY;
+        }
+      }
+      state.currentChainId++;
+    } else {
+      const count = 9;
+      const minDist = Math.max(38, state.size * 1.18);
       let placed = 0;
       let attempts = 0;
 
-      while (placed < countPerSide && attempts < 90) {
+      while (placed < count && attempts < 140) {
         attempts++;
-        const nx = 0.08 + Math.random() * 0.84;
+        const nx = 0.07 + Math.random() * 0.86;
         const ny = 0.08 + Math.random() * 0.84;
-        const px = rect.x + nx * rect.w;
-        const py = rect.y + ny * rect.h;
+        const px = nx * photoRect.w;
+        const py = ny * photoRect.h;
 
-        // Avoid crowding existing stamps on the same side
         let tooClose = false;
         for (let i = 0; i < state.stamps.length; i++) {
           const ex = state.stamps[i];
-          if (ex.side !== side) continue;
-          const exX = rect.x + ex.nx * rect.w;
-          const exY = rect.y + ex.ny * rect.h;
-          const dist = Math.hypot(px - exX, py - exY);
+          const dist = Math.hypot(px - ex.nx * photoRect.w, py - ex.ny * photoRect.h);
           if (dist < minDist) {
             tooClose = true;
             break;
@@ -433,16 +578,16 @@
         if (tooClose) continue;
 
         state.stamps.push({
-          side,
           nx,
           ny,
           shape: state.shape,
           size: state.size,
-          rot: (Math.random() - 0.5) * 0.8
+          rot: (Math.random() - 0.5) * 0.8,
+          chainId: null
         });
         placed++;
       }
-    });
+    }
 
     if (state.stamps.length > prevLen) {
       pushUndoSnapshot(prevLen);
@@ -498,7 +643,6 @@
     ctx.clearRect(0, 0, pw, ph);
     drawCroppedPhoto(ctx, { x: 0, y: 0, w: pw, h: ph }, cropTemp);
 
-    // Subtle rule-of-thirds guide lines
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
     ctx.lineWidth = 1;
@@ -541,7 +685,6 @@
      UI EVENT BINDINGS
      ============================================================ */
   function bindEvents() {
-    // Mode switcher button
     const btnModeStampCutout = document.getElementById('btn-mode-stamp-cutout');
     const btnModeCutout = document.getElementById('btn-mode-cutout');
     const btnModeStitch = document.getElementById('btn-mode-stitch');
@@ -601,13 +744,10 @@
     });
 
     // Swap sides
-    const btnSwap = document.getElementById('btn-cutout-swap');
-    if (btnSwap) {
-      btnSwap.addEventListener('click', () => {
-        state.swapped = !state.swapped;
-        render();
-      });
-    }
+    document.getElementById('btn-cutout-swap')?.addEventListener('click', () => {
+      state.swapped = !state.swapped;
+      render();
+    });
 
     // Play actions (sprinkle, undo, restart)
     document.getElementById('btn-cutout-sprinkle')?.addEventListener('click', sprinkle);
@@ -703,16 +843,28 @@
       render();
     });
 
-    // Shape chips
+    // Shape chips & constellation bar
     const shapeChips = document.querySelectorAll('#co-shape-chips [data-co-shape]');
     const shapeLbl = document.getElementById('text-co-shape');
+    const constellationBar = document.getElementById('co-constellation-bar');
     shapeChips.forEach(chip => {
       chip.addEventListener('click', () => {
         state.shape = chip.dataset.coShape;
+        if (state.shape === 'constellation') {
+          state.currentChainId++;
+        }
         shapeChips.forEach(c => c.classList.toggle('active', c === chip));
         if (shapeLbl) shapeLbl.textContent = state.shape;
+        if (constellationBar) {
+          constellationBar.classList.toggle('hidden', state.shape !== 'constellation');
+        }
         render();
       });
+    });
+
+    document.getElementById('btn-co-new-chain')?.addEventListener('click', () => {
+      state.currentChainId++;
+      if (window.toast) window.toast('garis constellation baru dimulai');
     });
 
     // Size slider
@@ -751,8 +903,14 @@
       render();
     });
 
-    // Interactive Canvas Drawing (Click & Drag on either side)
+    // Interactive Canvas Drawing (Click & Drag on either side -> mirrors on both!)
     if (canvasEl) {
+      canvasEl.addEventListener('dblclick', () => {
+        if (state.shape === 'constellation') {
+          state.currentChainId++;
+        }
+      });
+
       canvasEl.addEventListener('pointerdown', e => {
         if (e.button && e.button !== 0) return;
         const pt = clientToCanvasPoint(e.clientX, e.clientY);
@@ -769,9 +927,11 @@
       canvasEl.addEventListener('pointermove', e => {
         const pt = clientToCanvasPoint(e.clientX, e.clientY);
         if (!pt) return;
-        hoverPos = pt;
+        const cfg = getRatioCfg();
+        hoverHalfNorm = canvasPointToHalfNorm(pt.x, pt.y, cfg.W, cfg.H);
 
-        if (isDrawing) {
+        // In constellation mode, drag doesn't spam points — click places vertices cleanly
+        if (isDrawing && state.shape !== 'constellation') {
           const minStep = Math.max(26, state.size * 1.15);
           if (!lastStampCanvasPos || Math.hypot(pt.x - lastStampCanvasPos.x, pt.y - lastStampCanvasPos.y) >= minStep) {
             if (placeStampAtCanvasPoint(pt.x, pt.y)) {
@@ -798,7 +958,7 @@
       canvasEl.addEventListener('pointerup', finishStroke);
       canvasEl.addEventListener('pointercancel', finishStroke);
       canvasEl.addEventListener('pointerleave', () => {
-        hoverPos = null;
+        hoverHalfNorm = null;
         if (!isDrawing) render();
       });
     }
@@ -826,7 +986,6 @@
 
     if (!state.initialized) {
       state.initialized = true;
-      // Load default sample if user hasn't picked one yet
       if (!state.photoImg && (!window.ZinePhotoEditor || !window.ZinePhotoEditor.getCurrentImage())) {
         const sample = new Image();
         sample.onload = () => {
