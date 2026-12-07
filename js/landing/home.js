@@ -408,17 +408,54 @@
   }
 
   /* ============================================================
+     INLINE HOW-TO-MAKE-ZINE SVGS FOR THEME-ADAPTIVE COLORS
+     ============================================================ */
+  function initHowToSvgs() {
+    const imgs = document.querySelectorAll('#screen-landing .howto-step-media img[src$=".svg"]');
+    if (!imgs.length) return;
+
+    imgs.forEach(img => {
+      const src = img.getAttribute('src');
+      if (!src) return;
+
+      fetch(src)
+        .then(res => {
+          if (!res.ok) throw new Error('SVG fetch failed');
+          return res.text();
+        })
+        .then(svgText => {
+          const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+          const svg = doc.querySelector('svg');
+          if (!svg || !img.parentNode) return;
+
+          svg.removeAttribute('width');
+          svg.removeAttribute('height');
+          svg.classList.add('howto-svg');
+          svg.setAttribute('role', 'img');
+          if (img.alt) svg.setAttribute('aria-label', img.alt);
+
+          img.replaceWith(svg);
+        })
+        .catch(() => {
+          // Keep <img> fallback (e.g. file:// origin)
+        });
+    });
+  }
+
+  /* ============================================================
      INITIALIZATION
      ============================================================ */
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       initAccordion();
       initTheme();
+      initHowToSvgs();
       init3DRingShowcase();
     });
   } else {
     initAccordion();
     initTheme();
+    initHowToSvgs();
     init3DRingShowcase();
   }
 })();
