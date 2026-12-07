@@ -814,7 +814,7 @@
       .templates-drawer {
         padding: 16px;
         color: #ffffff;
-        font-family: 'Space Grotesk', sans-serif;
+        font-family: var(--font-ui);
         box-sizing: border-box;
       }
       .tmpl-drawer-header {
@@ -954,7 +954,7 @@
         margin-bottom: 4px;
       }
       .tmpl-desc {
-        font-family: 'Inter', sans-serif;
+        font-family: var(--font-ui);
         font-size: 11px;
         color: rgba(255, 255, 255, 0.55);
         line-height: 1.35;

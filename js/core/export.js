@@ -924,7 +924,7 @@
         overflow-y: auto;
         box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
         color: #ffffff;
-        font-family: 'Inter', Arial, sans-serif;
+        font-family: var(--font-ui);
       }
       .modal-header {
         display: flex;

@@ -788,7 +788,7 @@
         gap: 10px;
       }
       .fb-badge {
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
         font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.06em;
@@ -801,14 +801,14 @@
         box-shadow: none;
       }
       .fb-zine-title {
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
         font-size: 15px;
         font-weight: 600;
         color: #ffffff;
         letter-spacing: -0.01em;
       }
       .fb-pages-indicator {
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
         font-size: 11px;
         color: rgba(255, 255, 255, 0.6);
         background: rgba(255, 255, 255, 0.07);
@@ -829,7 +829,7 @@
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.16);
         color: #ffffff;
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
         font-size: 12px;
         font-weight: 600;
         padding: 5px 12px;
@@ -1077,7 +1077,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-family: 'Space Grotesk', sans-serif;
+        font-family: var(--font-ui);
         font-size: 10px;
         font-weight: 700;
         color: rgba(0, 0, 0, 0.45);
@@ -1222,7 +1222,7 @@
         background: transparent;
         border: none;
         color: rgba(255, 255, 255, 0.65);
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
         font-size: 11px;
         font-weight: 600;
         padding: 4px 12px;
@@ -1243,7 +1243,7 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       }
       .fb-footer-hint {
-        font-family: 'Inter', sans-serif;
+        font-family: var(--font-ui);
         font-size: 11px;
         color: rgba(255, 255, 255, 0.4);
         text-align: center;

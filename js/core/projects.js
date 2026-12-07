@@ -477,7 +477,7 @@
         z-index: 10001;
         padding: 20px;
         box-sizing: border-box;
-        font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-family: var(--font-ui);
       }
       .projects-modal-overlay.hidden { display: none !important; }
       .projects-dialog {
@@ -511,7 +511,7 @@
       }
       .pm-header h2 {
         margin: 0;
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
         font-size: 20px;
         font-weight: 700;
         letter-spacing: -0.02em;
@@ -519,7 +519,7 @@
         color: #ffffff;
       }
       .pm-badge {
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
         font-size: 11px;
         font-weight: 700;
         background: rgba(255, 255, 255, 0.08);
@@ -537,7 +537,7 @@
         background: #ffffff;
         color: #000000;
         border: 1px solid #ffffff;
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
         font-weight: 700;
         font-size: 12px;
         padding: 6px 14px;
@@ -602,7 +602,7 @@
         padding: 60px 20px;
         text-align: center;
         color: rgba(255, 255, 255, 0.5);
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
       }
       .pm-empty-text {
         font-size: 15px;
@@ -666,7 +666,7 @@
         background: transparent;
         border: 1px solid transparent;
         color: #ffffff;
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
         font-size: 13px;
         font-weight: 700;
         padding: 2px 4px;
@@ -688,7 +688,7 @@
         align-items: center;
         justify-content: space-between;
         margin-top: 6px;
-        font-family: 'Space Grotesk', -apple-system, sans-serif;
+        font-family: var(--font-ui);
       }
       .pm-tag {
         background: rgba(255, 255, 255, 0.08);
@@ -719,7 +719,7 @@
         color: #000000 !important;
         border: 1px solid #ffffff !important;
         border-radius: 7px !important;
-        font-family: 'Space Grotesk', -apple-system, sans-serif !important;
+        font-family: var(--font-ui) !important;
         font-weight: 700 !important;
         font-size: 12px !important;
         padding: 5px 18px !important;

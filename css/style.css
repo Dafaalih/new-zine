@@ -20,8 +20,17 @@ body {
   overflow: hidden;
 }
 
+:root {
+  --font-ui: 'Arial Narrow', 'Archivo Narrow', Arial, sans-serif;
+  --font-mono: 'Courier Prime', 'Courier New', Courier, monospace;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
 body {
-  font-family: Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-ui);
   background: #f2f2f2;
   color: #000;
 }
@@ -50,7 +59,7 @@ body {
    SHARED COMPONENTS (CLEAN EDITORIAL DESIGN SYSTEM)
    ============================================================ */
 .display {
-  font-family: 'Arial', sans-serif;
+  font-family: var(--font-ui);
   font-weight: 900;
   font-size: clamp(28px, 4vw, 42px);
   letter-spacing: -0.04em;
@@ -68,7 +77,7 @@ body {
   margin-bottom: 10px;
   letter-spacing: 0.01em;
   text-transform: lowercase;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
 }
 
 .sub.inline {
@@ -79,13 +88,13 @@ body {
 .hint {
   font-size: 11px;
   color: #777777;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
 }
 
 .footnote {
   font-size: 11px;
   color: #777777;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
 }
 
 .footnote.center {
@@ -97,7 +106,7 @@ body {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   font-weight: 600;
   padding: 8px 18px;
   border-radius: 999px;
@@ -174,7 +183,7 @@ body {
    ============================================================ */
 #screen-landing {
   /* ---- design tokens (tweak these to restyle) ---- */
-  --font-ui: 'Arial Narrow', Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: 'Arial Narrow', 'Archivo Narrow', Arial, sans-serif;
   --font-display: 'Instrument Serif', 'Fraunces', Georgia, 'Times New Roman', serif;
 
   --theme-bg: #f7f7f5;
@@ -403,8 +412,7 @@ body {
 }
 
 .zss-tag {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-weight: 700;
   font-size: 22px;
   line-height: 1;
@@ -535,8 +543,7 @@ body {
 }
 
 .zss-hero-title {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-weight: 700;
   font-size: clamp(34px, 4.5vw, 60px);
   letter-spacing: -0.09em;
@@ -549,8 +556,7 @@ body {
 }
 
 .zss-hero-subtitle {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: clamp(13px, 1.4vw, 15px);
   letter-spacing: normal;
   color: var(--theme-fg-muted);
@@ -679,8 +685,7 @@ body {
   align-items: center;
   padding: 10px 14px 0;
   box-sizing: border-box;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 700;
   color: var(--theme-fg);
@@ -694,8 +699,7 @@ body {
 }
 
 .zss-counter {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: normal;
@@ -809,8 +813,7 @@ body {
   border-radius: var(--radius-pill);
   cursor: pointer;
   transition: all 0.2s ease;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   letter-spacing: normal;
 }
 
@@ -870,16 +873,14 @@ body {
 
 #screen-landing #landing-note {
   font-size: 13px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   letter-spacing: normal;
   color: var(--theme-fg-muted);
 }
 
 #screen-landing #btn-resume {
   font-size: 13px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   letter-spacing: normal;
   background: none;
   border: none;
@@ -957,8 +958,7 @@ body {
   position: absolute;
   right: -10px;
   bottom: -40px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-weight: 900;
   font-size: clamp(150px, 26vw, 300px);
   line-height: 0.8;
@@ -981,8 +981,7 @@ body {
   position: relative;
   z-index: 3;
   margin-bottom: 22px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13px;
   color: var(--theme-fg);
   opacity: 0.72;
@@ -1020,8 +1019,7 @@ body {
 }
 
 #screen-landing .poster-word {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-weight: 800;
   letter-spacing: -0.09em;
   line-height: 0.86;
@@ -1101,8 +1099,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: normal;
@@ -1111,8 +1108,7 @@ body {
 }
 
 #screen-landing .electric-card-body {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13.5px;
   font-weight: 400;
   line-height: 1.45;
@@ -1125,8 +1121,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: normal;
@@ -1169,8 +1164,7 @@ body {
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: normal;
@@ -1208,8 +1202,7 @@ body {
   margin-top: 26px;
   position: relative;
   z-index: 3;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12.5px;
   color: var(--theme-fg);
   opacity: 0.72;
@@ -1465,8 +1458,7 @@ body {
 }
 
 .photo-zoom-caption {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 500;
   letter-spacing: normal;
@@ -1531,8 +1523,7 @@ body.light-theme #screen-landing .acc-head:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: clamp(20px, 2.2vw, 28px);
   font-weight: 800;
   letter-spacing: -0.09em;
@@ -1650,8 +1641,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 #screen-landing .acc-inner p {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: clamp(15px, 1.6vw, 20px);
   line-height: 1.45;
   padding: 6px 32px 24px 32px;
@@ -1721,8 +1711,7 @@ body.light-theme #screen-landing .split-media {
   align-items: center;
   margin-bottom: 24px;
   padding: 0 8px;
-  font-family: 'Arial Narrow', Arial, -apple-system, BlinkMacSystemFont, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -1770,8 +1759,7 @@ body.light-theme #screen-landing .split-media {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  font-family: 'Arial Narrow', Arial, -apple-system, BlinkMacSystemFont, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-weight: 800;
   font-size: clamp(52px, 8.5vw, 120px);
   line-height: 0.85;
@@ -1857,8 +1845,7 @@ body.light-theme #screen-landing .split-media {
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #ffffff;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   line-height: 1;
@@ -1872,8 +1859,7 @@ body.light-theme #screen-landing .split-media {
   padding: 18px 10px 8px;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.88), transparent);
   color: #ffffff;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -1891,8 +1877,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 #screen-landing .ring-drag-indicator {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -1964,8 +1949,7 @@ body.light-theme #screen-landing .split-media {
   align-items: center;
   margin-bottom: 24px;
   padding: 0 4px;
-  font-family: 'Arial Narrow', Arial, -apple-system, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -2016,8 +2000,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 #screen-landing .about-kicker {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2028,8 +2011,7 @@ body.light-theme #screen-landing .split-media {
 
 #screen-landing .about-headline {
   margin: 0 0 18px 0;
-  font-family: 'Arial Narrow', Arial, -apple-system, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-weight: 800;
   font-size: clamp(26px, 3.2vw, 38px);
   line-height: 1.05;
@@ -2046,7 +2028,7 @@ body.light-theme #screen-landing .split-media {
 
 #screen-landing .about-body {
   margin: 0 0 24px 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-ui);
   font-size: 14.5px;
   line-height: 1.55;
   color: var(--theme-fg-muted, #999999);
@@ -2063,8 +2045,7 @@ body.light-theme #screen-landing .split-media {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 700;
   color: var(--theme-fg, #ffffff);
@@ -2135,8 +2116,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 #screen-landing .creator-stamp-text {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -2180,8 +2160,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 #screen-landing .creator-label {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2192,8 +2171,7 @@ body.light-theme #screen-landing .split-media {
 
 #screen-landing .creator-name {
   margin: 0 0 8px 0;
-  font-family: 'Arial Narrow', Arial, -apple-system, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-weight: 800;
   font-size: 24px;
   letter-spacing: -0.02em;
@@ -2219,8 +2197,7 @@ body.light-theme #screen-landing .split-media {
   background: var(--theme-fg, #ffffff);
   color: var(--theme-bg, #0b0b0c);
   text-decoration: none;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -2286,15 +2263,13 @@ body.light-theme #screen-landing .split-media {
   color: #000000;
   padding: 60px 32px 32px;
   align-items: center;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
 }
 
 #screen-type #type-title {
   margin-bottom: 6px;
   text-align: center;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-weight: 800;
   font-size: clamp(34px, 4.5vw, 52px);
   letter-spacing: -0.09em;
@@ -2305,8 +2280,7 @@ body.light-theme #screen-landing .split-media {
 #screen-type #type-subtitle {
   text-align: center;
   margin-bottom: 28px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 14px;
   letter-spacing: normal;
   color: #666666;
@@ -2333,8 +2307,7 @@ body.light-theme #screen-landing .split-media {
   background: #ffffff;
   color: #000000;
   cursor: pointer;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: normal;
@@ -2378,8 +2351,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .choice-grid.two-cards .choice .choice-name {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.09em;
@@ -2387,8 +2359,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .choice-grid.two-cards .choice .hint {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13px;
   line-height: 1.45;
   letter-spacing: normal;
@@ -2414,8 +2385,7 @@ body.light-theme #screen-landing .split-media {
   text-align: center;
   margin-bottom: 16px;
   color: #000000;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   letter-spacing: normal;
 }
 
@@ -2433,8 +2403,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .screen-bottom .pill {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   letter-spacing: normal;
 }
 
@@ -2446,15 +2415,13 @@ body.light-theme #screen-landing .split-media {
   color: #000000;
   padding: 60px 32px 32px;
   align-items: center;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
 }
 
 #screen-mood .display {
   margin-bottom: 4px;
   text-align: center;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-weight: 800;
   letter-spacing: -0.09em;
   color: #000000;
@@ -2464,8 +2431,7 @@ body.light-theme #screen-landing .split-media {
   text-align: center;
   margin-bottom: 24px;
   color: #666666;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   letter-spacing: normal;
 }
 
@@ -2488,7 +2454,7 @@ body.light-theme #screen-landing .split-media {
   overflow: hidden;
   transition: all .2s ease;
   padding: 0;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   color: #000000;
 }
 
@@ -2522,7 +2488,7 @@ body.light-theme #screen-landing .split-media {
   font-size: 10px;
   color: #666666;
   padding: 0 10px 6px;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
 }
 
 .swatches {
@@ -2581,7 +2547,7 @@ body.light-theme #screen-landing .split-media {
   z-index: 20;
   flex-shrink: 0;
   color: #ffffff;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
 }
 
 .editor-title {
@@ -2664,7 +2630,7 @@ body.light-theme #screen-landing .split-media {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
   border-radius: 7px;
@@ -2832,7 +2798,7 @@ body.light-theme #screen-landing .split-media {
   padding: 12px;
   z-index: 54;
   box-sizing: border-box;
-  font-family: Arial, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   letter-spacing: -0.01em;
   display: flex;
   flex-direction: column;
@@ -3507,8 +3473,7 @@ body.light-theme #screen-landing .split-media {
   border: none;
   cursor: pointer;
   transition: all .16s ease;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: normal;
@@ -4172,7 +4137,7 @@ body.light-theme #screen-landing .split-media {
   padding: 14px;
   z-index: 55;
   box-sizing: border-box;
-  font-family: Arial, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   letter-spacing: -0.01em;
 }
 
@@ -4922,7 +4887,7 @@ body.light-theme #screen-landing .split-media {
   justify-content: center;
   padding: 0 10px;
   font-size: 13px;
-  font-family: Arial, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   letter-spacing: -0.02em;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -5009,7 +4974,7 @@ body.light-theme #screen-landing .split-media {
   background: transparent;
   color: #ffffff;
   font-size: 13px;
-  font-family: Arial, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   width: 100%;
   outline: none;
   -moz-appearance: textfield;
@@ -5041,7 +5006,7 @@ body.light-theme #screen-landing .split-media {
   background: transparent;
   color: #ffffff;
   font-size: 13px;
-  font-family: Arial, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   letter-spacing: -0.02em;
   height: 32px;
   padding: 0 28px 0 14px;
@@ -5079,7 +5044,7 @@ body.light-theme #screen-landing .split-media {
   background: transparent;
   color: #ffffff;
   font-size: 13px;
-  font-family: Arial, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -5164,7 +5129,7 @@ body.light-theme #screen-landing .split-media {
   z-index: 35;
   color: #777777;
   font-size: 10px;
-  font-family: Arial, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5252,7 +5217,7 @@ body.light-theme #screen-landing .split-media {
   padding: 12px;
   z-index: 1000;
   box-sizing: border-box;
-  font-family: Arial, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   user-select: none;
 }
 
@@ -5404,7 +5369,7 @@ body.light-theme #screen-landing .split-media {
   border-radius: 4px;
   color: #ffffff;
   font-size: 12px;
-  font-family: monospace, Arial, sans-serif;
+  font-family: var(--font-mono);
   text-align: center;
   box-sizing: border-box;
   outline: none;
@@ -5430,7 +5395,7 @@ body.light-theme #screen-landing .split-media {
   border-radius: 4px;
   color: #ffffff;
   font-size: 12px;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   text-align: center;
   padding-right: 14px;
   box-sizing: border-box;
@@ -5743,7 +5708,7 @@ body.light-theme #screen-landing .split-media {
   align-items: center;
   overflow-y: auto !important;
   padding-bottom: 60px;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
 }
 
 .screen-photo-editor.active {
@@ -5801,7 +5766,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .photo-editor-title .pet-main {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   font-weight: 700;
   font-size: 13.5px;
   letter-spacing: 0.04em;
@@ -5810,7 +5775,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .photo-editor-title .pet-sub {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   font-size: 11px;
   color: rgba(255, 255, 255, 0.55);
   letter-spacing: 0.01em;
@@ -5828,7 +5793,7 @@ body.light-theme #screen-landing .split-media {
   gap: 6px;
   padding: 7px 14px;
   border-radius: 7px;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
   background: rgba(255, 255, 255, 0.06);
@@ -5961,7 +5926,7 @@ body.light-theme #screen-landing .split-media {
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 7px;
   color: #ffffff;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -5985,7 +5950,7 @@ body.light-theme #screen-landing .split-media {
   position: absolute;
   left: 16px;
   bottom: 12px;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   font-weight: 700;
   font-size: 14px;
   letter-spacing: 0.05em;
@@ -5999,7 +5964,7 @@ body.light-theme #screen-landing .split-media {
   position: absolute;
   right: 18px;
   top: 45%;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   font-weight: 600;
   font-size: 14px;
   color: rgba(0, 0, 0, 0.35);
@@ -6011,7 +5976,7 @@ body.light-theme #screen-landing .split-media {
   position: absolute;
   right: 14px;
   bottom: 10px;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.75);
@@ -6035,7 +6000,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .prs-label {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -6049,7 +6014,7 @@ body.light-theme #screen-landing .split-media {
   background: transparent;
   border: none;
   color: rgba(255, 255, 255, 0.7);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 500;
   padding: 4px 10px;
@@ -6088,7 +6053,7 @@ body.light-theme #screen-landing .split-media {
   background: transparent;
   border: none;
   color: rgba(255, 255, 255, 0.6);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 500;
   padding: 5px 12px;
@@ -6124,8 +6089,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .psd-label {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.45);
@@ -6142,8 +6106,7 @@ body.light-theme #screen-landing .split-media {
   background: transparent;
   border: none;
   color: rgba(255, 255, 255, 0.62);
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11.5px;
   font-weight: 600;
   padding: 4px 10px;
@@ -6225,8 +6188,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .pcl-title {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -6254,8 +6216,7 @@ body.light-theme #screen-landing .split-media {
   text-align: center;
   padding: 5px 8px;
   border-radius: 5px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
 }
@@ -6280,8 +6241,7 @@ body.light-theme #screen-landing .split-media {
   text-align: center;
   padding: 6px 12px;
   border-radius: 5px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
   border: none;
@@ -6379,7 +6339,7 @@ body.light-theme #screen-landing .split-media {
   background: transparent;
   border: none;
   color: rgba(255, 255, 255, 0.6);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -6456,7 +6416,7 @@ body.light-theme #screen-landing .split-media {
   border-radius: 8px;
   color: rgba(255, 255, 255, 0.85);
   cursor: pointer;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   font-size: 11.5px;
   text-align: left;
   transition: all 0.15s ease;
@@ -6557,7 +6517,7 @@ body.light-theme #screen-landing .split-media {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: rgba(255, 255, 255, 0.85);
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -6610,7 +6570,7 @@ body.light-theme #screen-landing .split-media {
   color: rgba(255, 255, 255, 0.85);
   min-width: 38px;
   text-align: right;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
 }
 
 .pdt-chips-group,
@@ -6631,7 +6591,7 @@ body.light-theme #screen-landing .split-media {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.75);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   font-size: 11px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -6658,7 +6618,7 @@ body.light-theme #screen-landing .split-media {
   padding: 6px 10px;
   font-size: 12px;
   outline: none;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   width: 140px;
   transition: border-color 0.15s ease;
 }
@@ -6742,8 +6702,7 @@ body.light-theme #screen-landing .split-media {
   position: relative;
   z-index: 10;
   box-sizing: border-box;
-  font-family: 'Arial Narrow', Arial, -apple-system, BlinkMacSystemFont, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
   overflow: hidden;
 }
@@ -6761,8 +6720,7 @@ body.light-theme #screen-landing .split-media {
   background: var(--theme-surface, #141416);
   color: var(--theme-fg, #ffffff);
   padding: 10px 0;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -6834,8 +6792,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .footer-col-title {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -6857,8 +6814,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .footer-brand-title {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 26px;
   font-weight: 900;
   letter-spacing: -0.04em;
@@ -6877,8 +6833,7 @@ body.light-theme #screen-landing .split-media {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -7060,8 +7015,7 @@ body.light-theme #screen-landing .split-media {
 .shortcut-keys kbd {
   display: inline-block;
   padding: 3px 7px;
-  font-family: 'Arial Narrow', Arial, monospace;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.1;
@@ -7126,8 +7080,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .cta-card-tag {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
@@ -7140,8 +7093,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .cta-card-title {
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 17px;
   font-weight: 800;
   line-height: 1.25;
@@ -7164,8 +7116,7 @@ body.light-theme #screen-landing .split-media {
   gap: 8px;
   height: 40px;
   padding: 0 18px;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 13.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -7237,9 +7188,8 @@ body.light-theme #screen-landing .split-media {
 
 .footer-monumental-text {
   display: block;
-  font-family: 'Arial Narrow', Arial, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   font-weight: 900;
-  font-stretch: condensed;
   font-size: clamp(54px, 13.5vw, 175px);
   line-height: 0.85;
   letter-spacing: -0.05em;
@@ -7313,8 +7263,7 @@ body.light-theme #screen-landing .split-media {
   gap: 7px;
   background: var(--theme-surface, #141416);
   border: 1px solid var(--theme-card-border, rgba(255, 255, 255, 0.14));
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -7392,8 +7341,7 @@ body.light-theme #screen-landing .split-media {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #ffffff;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -7518,7 +7466,7 @@ body.light-theme #screen-landing .split-media {
 
 .zss-simple-caption {
   margin-top: 14px;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: var(--font-mono);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -7619,8 +7567,7 @@ body.light-theme #screen-landing .split-media {
   border: none;
   background: transparent;
   color: rgba(255, 255, 255, 0.65);
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: normal;
@@ -7982,7 +7929,7 @@ body.light-theme #screen-landing .split-media {
   padding: 6px;
   width: 210px;
   z-index: 99999;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-ui);
   user-select: none;
   animation: figmaFadeIn 0.12s ease-out;
 }
@@ -8050,7 +7997,7 @@ body.light-theme #screen-landing .split-media {
   padding: 12px 14px;
   width: 250px;
   z-index: 99999;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-ui);
   color: #ffffff;
   user-select: none;
   animation: figmaFadeIn 0.12s ease-out;
@@ -8593,8 +8540,7 @@ body.light-theme #screen-landing .split-media {
 
 .cutout-stage-hint {
   margin: 8px 0 0;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -8614,8 +8560,7 @@ body.light-theme #screen-landing .split-media {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.8);
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -8645,8 +8590,7 @@ body.light-theme #screen-landing .split-media {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.82);
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -8713,8 +8657,7 @@ body.light-theme #screen-landing .split-media {
 
 .co-crop-title {
   margin: 0;
-  font-family: 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
+  font-family: var(--font-ui);
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.04em;
