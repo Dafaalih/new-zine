@@ -1116,6 +1116,14 @@
                   <span>restart</span>
                 </button>
               </div>
+              <button type="button" class="co-swap-btn co-open-export-btn" id="btn-cutout-open-export"
+                title="Preview animation & export as Video, GIF, or PNG">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3" />
+                </svg>
+                <span>export video / gif</span>
+              </button>
             </div>
           </div>
 
@@ -1325,6 +1333,58 @@
           <div class="co-crop-actions">
             <button type="button" class="photo-top-btn" id="btn-co-crop-cancel">cancel</button>
             <button type="button" class="photo-top-btn primary" id="btn-co-crop-apply">use this crop</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cut Out Export Modal (PNG / Animated GIF / Video Timelapse) -->
+      <div class="overlay hidden" id="cutout-export-modal" role="dialog" aria-modal="true" aria-label="export cut out">
+        <div class="modal-box co-export-modal-box">
+          <div class="co-export-head">
+            <div>
+              <h3 class="co-crop-title">[ export cut out ]</h3>
+              <p class="co-crop-sub" id="co-export-sub">step-by-step animation from first shape to last</p>
+            </div>
+            <button type="button" class="round round-out co-export-close" id="btn-co-export-close" aria-label="close">
+              <svg class="icon" viewBox="0 0 24 24" width="15" height="15">
+                <path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="co-export-preview-wrap">
+            <canvas id="co-export-preview-canvas"></canvas>
+          </div>
+
+          <div class="co-export-controls">
+            <span class="pcl-title">animation speed</span>
+            <div class="photo-split-dir-switcher co-speed-switcher" id="co-speed-switcher" role="group"
+              aria-label="animation speed">
+              <button type="button" class="psd-btn" data-co-speed="fast">fast</button>
+              <button type="button" class="psd-btn active" data-co-speed="normal">normal</button>
+              <button type="button" class="psd-btn" data-co-speed="slow">slow</button>
+            </div>
+          </div>
+
+          <div class="co-export-progress-wrap hidden" id="co-export-progress-wrap">
+            <div class="co-export-progress-bar">
+              <div class="co-export-progress-fill" id="co-export-progress-fill"></div>
+            </div>
+            <span class="co-export-status" id="co-export-status">preparing...</span>
+          </div>
+
+          <div class="co-export-actions">
+            <button type="button" class="photo-top-btn" id="btn-co-export-png" title="Save static PNG">
+              <span>save png</span>
+            </button>
+            <button type="button" class="photo-top-btn" id="btn-co-export-gif" title="Save looping animated GIF">
+              <span>export gif</span>
+            </button>
+            <button type="button" class="photo-top-btn primary" id="btn-co-export-video"
+              title="Save timelapse video">
+              <span>export video</span>
+            </button>
           </div>
         </div>
       </div>

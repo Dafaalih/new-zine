@@ -2107,8 +2107,8 @@ const EMBEDDED_MASKS = {
           return window.ZineCrossStitch.exportPNG();
         }
         const btnStampCutout = document.getElementById('btn-mode-stamp-cutout');
-        if (btnStampCutout && btnStampCutout.classList.contains('active') && window.ZineCutOut?.exportPNG) {
-          return window.ZineCutOut.exportPNG();
+        if (btnStampCutout && btnStampCutout.classList.contains('active') && window.ZineCutOut?.openExportModal) {
+          return window.ZineCutOut.openExportModal();
         }
         exportFullCardImage();
       });

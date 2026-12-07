@@ -241,19 +241,25 @@
   /* ============================================================
      UNIFIED DUAL-HALF MASK & RENDER PIPELINE
      ============================================================ */
-  function buildHalfMask(halfW, halfH, baseScale) {
+  function buildHalfMask(halfW, halfH, baseScale, limitCount) {
+    const count = typeof limitCount === 'number'
+      ? Math.max(0, Math.min(state.stamps.length, limitCount))
+      : state.stamps.length;
+
     maskCv.width = halfW;
     maskCv.height = halfH;
     const mctx = maskCv.getContext('2d');
     mctx.clearRect(0, 0, halfW, halfH);
+    if (count === 0) return;
+
     mctx.fillStyle = '#ffffff';
     mctx.strokeStyle = '#ffffff';
     mctx.lineCap = 'round';
     mctx.lineJoin = 'round';
 
-    // Draw constellation connecting lines first
+    // Draw constellation connecting lines up to limitCount
     const chains = {};
-    for (let i = 0; i < state.stamps.length; i++) {
+    for (let i = 0; i < count; i++) {
       const s = state.stamps[i];
       if (s.shape === 'constellation' && s.chainId) {
         if (!chains[s.chainId]) chains[s.chainId] = [];
@@ -275,8 +281,8 @@
       }
     });
 
-    // Draw all cutout shapes onto the unified mask
-    for (let i = 0; i < state.stamps.length; i++) {
+    // Draw cutout shapes onto the unified mask up to limitCount
+    for (let i = 0; i < count; i++) {
       const s = state.stamps[i];
       const cx = s.nx * halfW;
       const cy = s.ny * halfH;
@@ -287,11 +293,11 @@
     }
   }
 
-  function renderToCanvas(targetCanvas, includeWatermark) {
+  function renderToCanvas(targetCanvas, includeWatermark, limitCount, customW, customH) {
     if (!targetCanvas) return;
     const cfg = getRatioCfg();
-    const W = cfg.W;
-    const H = cfg.H;
+    const W = customW || cfg.W;
+    const H = customH || cfg.H;
     targetCanvas.width = W;
     targetCanvas.height = H;
 
@@ -304,7 +310,7 @@
     const baseScale = Math.min(W, H) / 1080;
 
     // Build shared single-source-of-truth stencil mask
-    buildHalfMask(halfW, halfH, baseScale);
+    buildHalfMask(halfW, halfH, baseScale, limitCount);
 
     // Prepare solid color mask overlay for the Photo Half
     tintedMaskCv.width = halfW;
@@ -656,8 +662,18 @@
   }
 
   /* ============================================================
-     EXPORT & ADD TO ZINE
+     EXPORT, GIF ENCODER & TIMELAPSE VIDEO RECORDER
      ============================================================ */
+  const SPEED_CONFIGS = {
+    fast: { stepMs: 90, introMs: 250, holdMs: 1100 },
+    normal: { stepMs: 170, introMs: 350, holdMs: 1400 },
+    slow: { stepMs: 280, introMs: 450, holdMs: 1700 }
+  };
+
+  let exportSpeed = 'normal';
+  let previewAnimId = null;
+  let isExportingMedia = false;
+
   function generateExportCanvas() {
     const off = document.createElement('canvas');
     renderToCanvas(off, true);
@@ -678,6 +694,573 @@
     const dataUrl = cv.toDataURL('image/png');
     if (window.ZinePhotoEditor && window.ZinePhotoEditor.insertImageToActiveCanvas) {
       window.ZinePhotoEditor.insertImageToActiveCanvas(dataUrl, 'cut out added to zine canvas!');
+    }
+  }
+
+  function buildTimelineCounts() {
+    const total = state.stamps.length;
+    if (total === 0) return [0];
+
+    const maxSteps = 55;
+    const stride = Math.max(1, Math.ceil(total / maxSteps));
+    const counts = [0];
+    for (let k = stride; k < total; k += stride) {
+      counts.push(k);
+    }
+    counts.push(total);
+    return counts;
+  }
+
+  function getPreviewSize() {
+    const cfg = getRatioCfg();
+    const maxDim = 420;
+    const scale = Math.min(maxDim / cfg.W, maxDim / cfg.H);
+    return {
+      w: Math.max(2, Math.round((cfg.W * scale) / 2) * 2),
+      h: Math.max(2, Math.round((cfg.H * scale) / 2) * 2)
+    };
+  }
+
+  function setExportProgress(visible, pct, statusText) {
+    const wrap = document.getElementById('co-export-progress-wrap');
+    const fill = document.getElementById('co-export-progress-fill');
+    const lbl = document.getElementById('co-export-status');
+    if (wrap) wrap.classList.toggle('hidden', !visible);
+    if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if (lbl && statusText) lbl.textContent = statusText;
+  }
+
+  function setExportButtonsDisabled(disabled) {
+    ['btn-co-export-png', 'btn-co-export-gif', 'btn-co-export-video', 'btn-co-export-close'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = disabled;
+    });
+  }
+
+  function startExportPreviewLoop() {
+    stopExportPreviewLoop();
+    const modal = document.getElementById('cutout-export-modal');
+    const previewCv = document.getElementById('co-export-preview-canvas');
+    if (!modal || !previewCv || modal.classList.contains('hidden')) return;
+
+    const counts = buildTimelineCounts();
+    const { w, h } = getPreviewSize();
+    const cfgSpd = SPEED_CONFIGS[exportSpeed] || SPEED_CONFIGS.normal;
+
+    if (counts.length <= 1) {
+      renderToCanvas(previewCv, true, 0, w, h);
+      return;
+    }
+
+    const revealMs = (counts.length - 1) * cfgSpd.stepMs;
+    const totalLoopMs = cfgSpd.introMs + revealMs + cfgSpd.holdMs;
+    const startTime = performance.now();
+    let lastDrawnIdx = -1;
+
+    function tick(now) {
+      if (modal.classList.contains('hidden')) {
+        previewAnimId = null;
+        return;
+      }
+      const elapsed = (now - startTime) % totalLoopMs;
+      let stepIdx = 0;
+      if (elapsed < cfgSpd.introMs) {
+        stepIdx = 0;
+      } else if (elapsed < cfgSpd.introMs + revealMs) {
+        stepIdx = 1 + Math.min(counts.length - 2, Math.floor((elapsed - cfgSpd.introMs) / cfgSpd.stepMs));
+      } else {
+        stepIdx = counts.length - 1;
+      }
+
+      if (stepIdx !== lastDrawnIdx) {
+        lastDrawnIdx = stepIdx;
+        renderToCanvas(previewCv, true, counts[stepIdx], w, h);
+      }
+      previewAnimId = requestAnimationFrame(tick);
+    }
+
+    previewAnimId = requestAnimationFrame(tick);
+  }
+
+  function stopExportPreviewLoop() {
+    if (previewAnimId !== null) {
+      cancelAnimationFrame(previewAnimId);
+      previewAnimId = null;
+    }
+  }
+
+  function openExportModal() {
+    const modal = document.getElementById('cutout-export-modal');
+    if (!modal) {
+      exportPNG();
+      return;
+    }
+    const sub = document.getElementById('co-export-sub');
+    if (sub) {
+      sub.textContent = state.stamps.length > 0
+        ? `animating ${state.stamps.length} cutout shape${state.stamps.length > 1 ? 's' : ''} from start to finish`
+        : 'add shapes on canvas for animated video / gif, or save static png';
+    }
+    setExportProgress(false, 0, '');
+    setExportButtonsDisabled(false);
+    modal.classList.remove('hidden');
+    startExportPreviewLoop();
+  }
+
+  function closeExportModal() {
+    if (isExportingMedia) return;
+    stopExportPreviewLoop();
+    const modal = document.getElementById('cutout-export-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  /* ---- Pure-JS Animated GIF89a Encoder (Median-Cut 256 Colors + LZW) ---- */
+  function buildMedianCutPalette(rgbaData) {
+    const hist = new Uint32Array(32768);
+    const totalPx = rgbaData.length >> 2;
+    const step = totalPx > 120000 ? 2 : 1;
+    for (let i = 0; i < rgbaData.length; i += 4 * step) {
+      const r5 = rgbaData[i] >> 3;
+      const g5 = rgbaData[i + 1] >> 3;
+      const b5 = rgbaData[i + 2] >> 3;
+      hist[(r5 << 10) | (g5 << 5) | b5]++;
+    }
+
+    const bins = [];
+    for (let idx = 0; idx < 32768; idx++) {
+      if (hist[idx] > 0) {
+        bins.push({
+          idx,
+          r: (idx >> 10) & 31,
+          g: (idx >> 5) & 31,
+          b: idx & 31,
+          count: hist[idx]
+        });
+      }
+    }
+
+    if (bins.length === 0) {
+      bins.push({ idx: 0, r: 0, g: 0, b: 0, count: 1 });
+    }
+
+    function boxStats(box) {
+      let minR = 31, maxR = 0, minG = 31, maxG = 0, minB = 31, maxB = 0, pop = 0;
+      for (let i = 0; i < box.length; i++) {
+        const p = box[i];
+        if (p.r < minR) minR = p.r;
+        if (p.r > maxR) maxR = p.r;
+        if (p.g < minG) minG = p.g;
+        if (p.g > maxG) maxG = p.g;
+        if (p.b < minB) minB = p.b;
+        if (p.b > maxB) maxB = p.b;
+        pop += p.count;
+      }
+      return {
+        box,
+        pop,
+        rSpan: maxR - minR,
+        gSpan: maxG - minG,
+        bSpan: maxB - minB
+      };
+    }
+
+    const boxes = [boxStats(bins)];
+    while (boxes.length < 256) {
+      let bestIdx = -1;
+      let bestScore = -1;
+      for (let i = 0; i < boxes.length; i++) {
+        const st = boxes[i];
+        if (st.box.length < 2) continue;
+        const maxSpan = Math.max(st.rSpan, st.gSpan, st.bSpan);
+        if (maxSpan === 0) continue;
+        const score = maxSpan * st.pop;
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx === -1) break;
+
+      const target = boxes.splice(bestIdx, 1)[0];
+      const ch = target.rSpan >= target.gSpan && target.rSpan >= target.bSpan
+        ? 'r'
+        : (target.gSpan >= target.bSpan ? 'g' : 'b');
+
+      target.box.sort((a, b) => a[ch] - b[ch]);
+      let halfPop = target.pop / 2;
+      let acc = 0;
+      let split = 1;
+      for (let i = 0; i < target.box.length - 1; i++) {
+        acc += target.box[i].count;
+        if (acc >= halfPop) {
+          split = i + 1;
+          break;
+        }
+      }
+      boxes.push(boxStats(target.box.slice(0, split)));
+      boxes.push(boxStats(target.box.slice(split)));
+    }
+
+    const palette = new Uint8Array(256 * 3);
+    for (let i = 0; i < boxes.length; i++) {
+      const box = boxes[i].box;
+      let sr = 0, sg = 0, sb = 0, sc = 0;
+      for (let j = 0; j < box.length; j++) {
+        const p = box[j];
+        sr += ((p.r << 3) | (p.r >> 2)) * p.count;
+        sg += ((p.g << 3) | (p.g >> 2)) * p.count;
+        sb += ((p.b << 3) | (p.b >> 2)) * p.count;
+        sc += p.count;
+      }
+      palette[i * 3] = Math.round(sr / sc);
+      palette[i * 3 + 1] = Math.round(sg / sc);
+      palette[i * 3 + 2] = Math.round(sb / sc);
+    }
+
+    const lut = new Uint8Array(32768);
+    lut.fill(255);
+    for (let i = 0; i < bins.length; i++) {
+      const p = bins[i];
+      const pr = (p.r << 3) | (p.r >> 2);
+      const pg = (p.g << 3) | (p.g >> 2);
+      const pb = (p.b << 3) | (p.b >> 2);
+      let bestP = 0;
+      let bestD = Infinity;
+      for (let c = 0; c < boxes.length; c++) {
+        const dr = pr - palette[c * 3];
+        const dg = pg - palette[c * 3 + 1];
+        const db = pb - palette[c * 3 + 2];
+        const d = dr * dr + dg * dg + db * db;
+        if (d < bestD) {
+          bestD = d;
+          bestP = c;
+        }
+      }
+      lut[p.idx] = bestP;
+    }
+
+    return { palette, lut, colorCount: boxes.length };
+  }
+
+  function mapFrameToIndexed(rgbaData, palObj) {
+    const len = rgbaData.length >> 2;
+    const out = new Uint8Array(len);
+    const { lut, palette, colorCount } = palObj;
+
+    for (let i = 0, px = 0; i < rgbaData.length; i += 4, px++) {
+      const key = ((rgbaData[i] >> 3) << 10) | ((rgbaData[i + 1] >> 3) << 5) | (rgbaData[i + 2] >> 3);
+      let idx = lut[key];
+      if (idx === 255 && colorCount < 256) {
+        const r = rgbaData[i], g = rgbaData[i + 1], b = rgbaData[i + 2];
+        let bestP = 0, bestD = Infinity;
+        for (let c = 0; c < colorCount; c++) {
+          const dr = r - palette[c * 3];
+          const dg = g - palette[c * 3 + 1];
+          const db = b - palette[c * 3 + 2];
+          const d = dr * dr + dg * dg + db * db;
+          if (d < bestD) { bestD = d; bestP = c; }
+        }
+        lut[key] = bestP;
+        idx = bestP;
+      }
+      out[px] = idx;
+    }
+    return out;
+  }
+
+  function lzwCompressFrame(indexedPixels, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    const bytes = [];
+    let curByte = 0;
+    let curBits = 0;
+
+    function writeBits(code, width) {
+      curByte |= (code << curBits);
+      curBits += width;
+      while (curBits >= 8) {
+        bytes.push(curByte & 0xff);
+        curByte >>= 8;
+        curBits -= 8;
+      }
+    }
+
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+
+    writeBits(clearCode, codeSize);
+    let prefix = indexedPixels[0];
+
+    for (let i = 1; i < indexedPixels.length; i++) {
+      const k = indexedPixels[i];
+      const key = (prefix << 8) | k;
+      const match = dict.get(key);
+      if (match !== undefined) {
+        prefix = match;
+      } else {
+        writeBits(prefix, codeSize);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode);
+          if (nextCode === (1 << codeSize) && codeSize < 12) {
+            codeSize++;
+          }
+          nextCode++;
+        } else {
+          writeBits(clearCode, codeSize);
+          dict.clear();
+          codeSize = minCodeSize + 1;
+          nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+
+    writeBits(prefix, codeSize);
+    writeBits(eoiCode, codeSize);
+    if (curBits > 0) bytes.push(curByte & 0xff);
+    return new Uint8Array(bytes);
+  }
+
+  function encodeGIFBlob(frames, width, height) {
+    const out = [];
+    const pushStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+    const push16 = v => { out.push(v & 0xff, (v >> 8) & 0xff); };
+
+    // Build global palette from final frame so all cutout photo/color pixels are well-represented
+    const palObj = buildMedianCutPalette(frames[frames.length - 1].rgba);
+
+    // Header + Logical Screen Descriptor
+    pushStr('GIF89a');
+    push16(width);
+    push16(height);
+    out.push(0xF7, 0x00, 0x00); // Global color table (256 entries)
+
+    for (let i = 0; i < palObj.palette.length; i++) {
+      out.push(palObj.palette[i]);
+    }
+
+    // Netscape 2.0 Infinite Loop Application Extension
+    out.push(0x21, 0xFF, 0x0B);
+    pushStr('NETSCAPE2.0');
+    out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+    for (let f = 0; f < frames.length; f++) {
+      const fr = frames[f];
+      // Graphic Control Extension
+      out.push(0x21, 0xF9, 0x04, 0x04);
+      push16(fr.delayCs);
+      out.push(0x00, 0x00);
+
+      // Image Descriptor
+      out.push(0x2C);
+      push16(0);
+      push16(0);
+      push16(width);
+      push16(height);
+      out.push(0x00);
+
+      // LZW Image Data
+      const minCodeSize = 8;
+      out.push(minCodeSize);
+      const indexed = mapFrameToIndexed(fr.rgba, palObj);
+      const lzw = lzwCompressFrame(indexed, minCodeSize);
+      for (let pos = 0; pos < lzw.length; pos += 255) {
+        const chunkLen = Math.min(255, lzw.length - pos);
+        out.push(chunkLen);
+        for (let j = 0; j < chunkLen; j++) {
+          out.push(lzw[pos + j]);
+        }
+      }
+      out.push(0x00); // Block terminator
+    }
+
+    out.push(0x3B); // GIF Trailer
+    return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+  }
+
+  async function exportGIF() {
+    if (isExportingMedia) return;
+    if (state.stamps.length === 0) {
+      if (window.toast) window.toast('add some cutout shapes first before exporting GIF!');
+      return;
+    }
+
+    isExportingMedia = true;
+    setExportButtonsDisabled(true);
+    setExportProgress(true, 5, 'preparing GIF frames...');
+
+    try {
+      const counts = buildTimelineCounts();
+      const cfgSpd = SPEED_CONFIGS[exportSpeed] || SPEED_CONFIGS.normal;
+      const { w, h } = getPreviewSize();
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+
+      const frames = [];
+      for (let i = 0; i < counts.length; i++) {
+        renderToCanvas(off, true, counts[i], w, h);
+        const rgba = octx.getImageData(0, 0, w, h).data;
+        let delayCs = Math.round(cfgSpd.stepMs / 10);
+        if (i === 0) delayCs = Math.round(cfgSpd.introMs / 10);
+        if (i === counts.length - 1) delayCs = Math.round(cfgSpd.holdMs / 10);
+        frames.push({ rgba: new Uint8ClampedArray(rgba), delayCs });
+
+        const pct = 10 + Math.round(((i + 1) / counts.length) * 55);
+        setExportProgress(true, pct, `capturing frame ${i + 1} / ${counts.length}...`);
+        await new Promise(r => setTimeout(r, 0));
+      }
+
+      setExportProgress(true, 75, 'encoding animated GIF...');
+      await new Promise(r => setTimeout(r, 15));
+
+      const blob = encodeGIFBlob(frames, w, h);
+      setExportProgress(true, 100, 'GIF ready!');
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = 'cut-out-' + state.ratio.replace(':', 'x') + '-' + Date.now() + '.gif';
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (window.toast) window.toast('animated GIF saved to downloads!');
+    } catch (err) {
+      console.error('GIF export failed:', err);
+      if (window.toast) window.toast('failed to export GIF');
+    } finally {
+      isExportingMedia = false;
+      setExportButtonsDisabled(false);
+      setTimeout(() => setExportProgress(false, 0, ''), 900);
+    }
+  }
+
+  function pickSupportedVideoMime() {
+    if (typeof MediaRecorder === 'undefined') return null;
+    const candidates = [
+      { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+      { mime: 'video/mp4;codecs=avc1', ext: 'mp4' },
+      { mime: 'video/mp4', ext: 'mp4' },
+      { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+      { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+      { mime: 'video/webm', ext: 'webm' }
+    ];
+    for (let i = 0; i < candidates.length; i++) {
+      if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(candidates[i].mime)) {
+        return candidates[i];
+      }
+    }
+    return { mime: '', ext: 'webm' };
+  }
+
+  async function exportVideo() {
+    if (isExportingMedia) return;
+    if (state.stamps.length === 0) {
+      if (window.toast) window.toast('add some cutout shapes first before exporting video!');
+      return;
+    }
+
+    const mimeInfo = pickSupportedVideoMime();
+    if (!mimeInfo || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
+      if (window.toast) window.toast('video recording not supported in this browser — exporting GIF instead');
+      return exportGIF();
+    }
+
+    isExportingMedia = true;
+    setExportButtonsDisabled(true);
+    setExportProgress(true, 2, 'starting video recording...');
+
+    try {
+      const cfg = getRatioCfg();
+      const recCv = document.createElement('canvas');
+      recCv.width = cfg.W;
+      recCv.height = cfg.H;
+
+      const counts = buildTimelineCounts();
+      const cfgSpd = SPEED_CONFIGS[exportSpeed] || SPEED_CONFIGS.normal;
+      const revealMs = Math.max(1, (counts.length - 1) * cfgSpd.stepMs);
+      const totalMs = cfgSpd.introMs + revealMs + cfgSpd.holdMs;
+
+      // Render initial frame before starting captureStream
+      renderToCanvas(recCv, true, counts[0]);
+
+      const stream = recCv.captureStream(30);
+      const options = mimeInfo.mime ? { mimeType: mimeInfo.mime, videoBitsPerSecond: 8000000 } : { videoBitsPerSecond: 8000000 };
+      const recorder = new MediaRecorder(stream, options);
+      const chunks = [];
+
+      recorder.ondataavailable = ev => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      const stoppedPromise = new Promise((resolve, reject) => {
+        recorder.onstop = () => resolve();
+        recorder.onerror = ev => reject(ev.error || new Error('MediaRecorder error'));
+      });
+
+      recorder.start(100);
+      const startTime = performance.now();
+      let lastIdx = -1;
+
+      await new Promise(resolveLoop => {
+        function frameLoop(now) {
+          const elapsed = now - startTime;
+          let stepIdx = 0;
+          if (elapsed < cfgSpd.introMs) {
+            stepIdx = 0;
+          } else if (elapsed < cfgSpd.introMs + revealMs) {
+            stepIdx = 1 + Math.min(counts.length - 2, Math.floor((elapsed - cfgSpd.introMs) / cfgSpd.stepMs));
+          } else {
+            stepIdx = counts.length - 1;
+          }
+
+          if (stepIdx !== lastIdx) {
+            lastIdx = stepIdx;
+            renderToCanvas(recCv, true, counts[stepIdx]);
+          } else {
+            // Keep offscreen canvas stream dirty so intro & end-hold durations record accurately
+            const rctx = recCv.getContext('2d');
+            rctx.drawImage(recCv, 0, 0, 1, 1, 0, 0, 1, 1);
+            const track = stream.getVideoTracks()[0];
+            if (track && typeof track.requestFrame === 'function') {
+              track.requestFrame();
+            }
+          }
+
+          const pct = Math.min(98, Math.round((elapsed / totalMs) * 100));
+          setExportProgress(true, pct, `recording timelapse... ${pct}%`);
+
+          if (elapsed >= totalMs) {
+            resolveLoop();
+          } else {
+            requestAnimationFrame(frameLoop);
+          }
+        }
+        requestAnimationFrame(frameLoop);
+      });
+
+      recorder.stop();
+      await stoppedPromise;
+
+      const blobType = mimeInfo.mime || 'video/webm';
+      const blob = new Blob(chunks, { type: blobType });
+      setExportProgress(true, 100, 'video ready!');
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = 'cut-out-' + state.ratio.replace(':', 'x') + '-' + Date.now() + '.' + mimeInfo.ext;
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      if (window.toast) window.toast(`timelapse video (.${mimeInfo.ext}) saved to downloads!`);
+    } catch (err) {
+      console.error('Video export failed:', err);
+      if (window.toast) window.toast('video recording failed — try export gif');
+    } finally {
+      isExportingMedia = false;
+      setExportButtonsDisabled(false);
+      setTimeout(() => setExportProgress(false, 0, ''), 900);
     }
   }
 
@@ -749,10 +1332,36 @@
       render();
     });
 
-    // Play actions (sprinkle, undo, restart)
+    // Play actions (sprinkle, undo, restart, export modal)
     document.getElementById('btn-cutout-sprinkle')?.addEventListener('click', sprinkle);
     document.getElementById('btn-cutout-undo')?.addEventListener('click', undo);
     document.getElementById('btn-cutout-restart')?.addEventListener('click', restart);
+    document.getElementById('btn-cutout-open-export')?.addEventListener('click', openExportModal);
+
+    // Export modal bindings
+    document.getElementById('btn-co-export-close')?.addEventListener('click', closeExportModal);
+    document.getElementById('btn-co-export-png')?.addEventListener('click', () => {
+      exportPNG();
+    });
+    document.getElementById('btn-co-export-gif')?.addEventListener('click', exportGIF);
+    document.getElementById('btn-co-export-video')?.addEventListener('click', exportVideo);
+
+    document.querySelectorAll('#co-speed-switcher [data-co-speed]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        exportSpeed = btn.dataset.coSpeed || 'normal';
+        document.querySelectorAll('#co-speed-switcher [data-co-speed]').forEach(b => {
+          b.classList.toggle('active', b === btn);
+        });
+        startExportPreviewLoop();
+      });
+    });
+
+    const exportModalEl = document.getElementById('cutout-export-modal');
+    if (exportModalEl) {
+      exportModalEl.addEventListener('click', e => {
+        if (e.target === exportModalEl) closeExportModal();
+      });
+    }
 
     // Choose Photo & Crop buttons
     const fileInput = document.getElementById('cutout-photo-input');
@@ -1006,6 +1615,10 @@
     init,
     render,
     exportPNG,
+    exportGIF,
+    exportVideo,
+    openExportModal,
+    closeExportModal,
     addToZine,
     sprinkle,
     undo,
