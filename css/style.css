@@ -2038,7 +2038,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 #screen-landing .about-hl-em {
-  color: #d9ff00;
+  color: var(--theme-fg, #ffffff);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
@@ -2152,14 +2152,18 @@ body.light-theme #screen-landing .split-media {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #d9ff00;
-  color: #111116;
+  background: var(--theme-fg, #ffffff);
+  color: var(--theme-bg, #0b0b0c);
   font-size: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(217, 255, 0, 0.35);
+  box-shadow: 0 4px 14px rgba(255, 255, 255, 0.2);
   animation: pulseIcon 2.6s ease-in-out infinite;
+}
+
+#screen-landing.light-mode .stamp-center-icon {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
 }
 
 @keyframes pulseIcon {
@@ -2227,8 +2231,13 @@ body.light-theme #screen-landing .split-media {
 #screen-landing .creator-ig-btn:hover {
   transform: translateY(-2px) scale(1.03);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-  background: #d9ff00;
+  background: #e6e6e6;
   color: #111116;
+}
+
+#screen-landing.light-mode .creator-ig-btn:hover {
+  background: #000000;
+  color: #ffffff;
 }
 
 #screen-landing .ig-arrow {
@@ -6771,7 +6780,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .ticker-accent {
-  color: #d9ff00;
+  color: #ffffff;
   margin: 0 4px;
   display: inline-block;
   font-weight: 900;
@@ -6875,9 +6884,9 @@ body.light-theme #screen-landing .split-media {
   letter-spacing: 0.05em;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(217, 255, 0, 0.08);
-  border: 1px solid rgba(217, 255, 0, 0.28);
-  color: #d9ff00;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
   transition: all 0.2s ease;
 }
 
@@ -6888,8 +6897,8 @@ body.light-theme #screen-landing .split-media {
 }
 
 .footer-status-pill:hover {
-  background: rgba(217, 255, 0, 0.15);
-  border-color: rgba(217, 255, 0, 0.5);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.45);
   transform: translateY(-1px);
 }
 
@@ -6897,24 +6906,24 @@ body.light-theme #screen-landing .split-media {
   width: 6.5px;
   height: 6.5px;
   border-radius: 50%;
-  background: #d9ff00;
+  background: #ffffff;
   display: inline-block;
   animation: statusPulse 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
 }
 
 #screen-landing.light-mode .status-dot-pulse {
-  background: #10b981;
+  background: #111115;
 }
 
 @keyframes statusPulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(217, 255, 0, 0.7);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.65);
   }
   70% {
-    box-shadow: 0 0 0 7px rgba(217, 255, 0, 0);
+    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(217, 255, 0, 0);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
   }
 }
 
@@ -6952,13 +6961,13 @@ body.light-theme #screen-landing .split-media {
 
 .system-badge:hover {
   transform: translateY(-2px);
-  border-color: rgba(217, 255, 0, 0.45);
-  background: rgba(217, 255, 0, 0.04);
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .creator-badge {
-  color: #d9ff00;
-  border-color: rgba(217, 255, 0, 0.28);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 #screen-landing.light-mode .creator-badge {
@@ -6967,9 +6976,13 @@ body.light-theme #screen-landing .split-media {
 }
 
 .badge-spark {
-  color: #d9ff00;
+  color: #ffffff;
   animation: sparkSpin 3.5s linear infinite;
   display: inline-block;
+}
+
+#screen-landing.light-mode .badge-spark {
+  color: #111115;
 }
 
 @keyframes sparkSpin {
@@ -7012,7 +7025,7 @@ body.light-theme #screen-landing .split-media {
 
 .footer-link-text:hover .footer-link-marker {
   opacity: 1;
-  color: #d9ff00;
+  color: var(--theme-fg, #ffffff);
   transform: translateX(2px);
 }
 
@@ -7074,9 +7087,9 @@ body.light-theme #screen-landing .split-media {
 .shortcut-keys kbd:hover {
   transform: translateY(2px);
   border-bottom-width: 1px;
-  border-color: rgba(217, 255, 0, 0.5);
-  box-shadow: 0 0 10px rgba(217, 255, 0, 0.3);
-  color: #d9ff00;
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 
 #screen-landing.light-mode .shortcut-keys kbd:hover {
@@ -7103,8 +7116,8 @@ body.light-theme #screen-landing .split-media {
 
 .footer-cta-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(217, 255, 0, 0.4);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55), 0 0 20px rgba(217, 255, 0, 0.08);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55), 0 0 20px rgba(255, 255, 255, 0.06);
 }
 
 #screen-landing.light-mode .footer-cta-card:hover {
@@ -7119,7 +7132,7 @@ body.light-theme #screen-landing .split-media {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #d9ff00;
+  color: #ffffff;
 }
 
 #screen-landing.light-mode .cta-card-tag {
@@ -7173,11 +7186,18 @@ body.light-theme #screen-landing .split-media {
 }
 
 .footer-btn.primary:hover {
-  background: #d9ff00;
+  background: #e6e6e6;
   color: #000000;
-  border-color: #d9ff00;
+  border-color: #ffffff;
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(217, 255, 0, 0.4);
+  box-shadow: 0 6px 20px rgba(255, 255, 255, 0.25);
+}
+
+#screen-landing.light-mode .footer-btn.primary:hover {
+  background: #222222;
+  color: #ffffff;
+  border-color: #222222;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 }
 
 .footer-btn.primary:hover .footer-btn-arrow {
@@ -7235,8 +7255,8 @@ body.light-theme #screen-landing .split-media {
 }
 
 .footer-monumental-wrap:hover .footer-monumental-text {
-  -webkit-text-stroke: 1.5px rgba(217, 255, 0, 0.7);
-  color: rgba(217, 255, 0, 0.06);
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.06);
   letter-spacing: -0.03em;
   transform: scale(1.01);
 }
@@ -7270,7 +7290,7 @@ body.light-theme #screen-landing .split-media {
 }
 
 .footer-creator-link {
-  color: #d9ff00;
+  color: #ffffff;
   text-decoration: none;
   font-weight: 700;
   transition: all 0.2s ease;
@@ -7309,10 +7329,17 @@ body.light-theme #screen-landing .split-media {
 
 .footer-back-to-top:hover {
   color: #000000;
-  background: #d9ff00;
-  border-color: #d9ff00;
+  background: #ffffff;
+  border-color: #ffffff;
   transform: translateY(-2px);
-  box-shadow: 0 4px 14px rgba(217, 255, 0, 0.35);
+  box-shadow: 0 4px 14px rgba(255, 255, 255, 0.28);
+}
+
+#screen-landing.light-mode .footer-back-to-top:hover {
+  color: #ffffff;
+  background: #000000;
+  border-color: #000000;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
 }
 
 .footer-top-arrow {
@@ -8775,5 +8802,297 @@ body.light-theme #screen-landing .split-media {
   .co-photo-btn-row .photo-top-btn {
     padding: 8px 12px;
   }
+}
+
+/* ============================================================
+   PHOTO EDITOR THEME TOGGLE (DARK <-> LIGHT MODE)
+   ============================================================ */
+.photo-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 4px;
+  padding: 4px 6px;
+}
+
+.photo-theme-toggle .dot-ring {
+  border-color: #ffffff;
+}
+
+.photo-theme-toggle .dot-solid {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+#screen-photo-editor {
+  transition: background 0.22s ease, color 0.22s ease;
+}
+
+#screen-photo-editor.light-mode {
+  background: #f4f4f2;
+  color: #111116;
+}
+
+#screen-photo-editor.light-mode .photo-theme-toggle .dot-ring {
+  border-color: #000000;
+}
+
+#screen-photo-editor.light-mode .photo-theme-toggle .dot-solid {
+  background: #000000;
+  border-color: #000000;
+}
+
+#screen-photo-editor.light-mode .photo-editor-top {
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+#screen-photo-editor.light-mode .photo-editor-top .round-out {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #111116;
+}
+
+#screen-photo-editor.light-mode .photo-editor-top .round-out:hover {
+  background: rgba(0, 0, 0, 0.1);
+  border-color: rgba(0, 0, 0, 0.28);
+  color: #000000;
+}
+
+#screen-photo-editor.light-mode .photo-editor-mode-pill {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+#screen-photo-editor.light-mode .mode-pill-btn {
+  color: rgba(0, 0, 0, 0.62);
+}
+
+#screen-photo-editor.light-mode .mode-pill-btn:hover {
+  color: #000000;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+#screen-photo-editor.light-mode .mode-pill-btn.active {
+  background: #000000;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+#screen-photo-editor.light-mode .mode-pill-btn.active svg {
+  stroke: #ffffff;
+}
+
+#screen-photo-editor.light-mode .photo-top-btn {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #111116;
+}
+
+#screen-photo-editor.light-mode .photo-top-btn:hover {
+  background: rgba(0, 0, 0, 0.1);
+  border-color: rgba(0, 0, 0, 0.28);
+  color: #000000;
+}
+
+#screen-photo-editor.light-mode .photo-top-btn.primary {
+  background: #000000;
+  border-color: #000000;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+#screen-photo-editor.light-mode .photo-top-btn.primary:hover {
+  background: #222226;
+  border-color: #222226;
+  color: #ffffff;
+}
+
+#screen-photo-editor.light-mode .photo-interactive-card,
+#screen-photo-editor.light-mode .stitch-interactive-card,
+#screen-photo-editor.light-mode .stitch-canvas-card {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+#screen-photo-editor.light-mode .stitch-interactive-card.bg-transparent {
+  background: #ffffff;
+  background-image:
+    linear-gradient(45deg, rgba(0, 0, 0, 0.04) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(0, 0, 0, 0.04) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.04) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.04) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+}
+
+#screen-photo-editor.light-mode .cutout-stage-hint {
+  color: rgba(0, 0, 0, 0.52);
+}
+
+#screen-photo-editor.light-mode .photo-controls-left,
+#screen-photo-editor.light-mode .photo-editor-drawer {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+  color: #111116;
+}
+
+#screen-photo-editor.light-mode .pcl-title,
+#screen-photo-editor.light-mode .pdt-sec-tag {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+#screen-photo-editor.light-mode .pdt-sec-val,
+#screen-photo-editor.light-mode .pdt-val {
+  color: #111116;
+}
+
+#screen-photo-editor.light-mode .pdt-label {
+  color: rgba(0, 0, 0, 0.72);
+}
+
+#screen-photo-editor.light-mode .photo-controls-left .photo-ratio-switcher,
+#screen-photo-editor.light-mode .photo-controls-left .photo-view-switcher,
+#screen-photo-editor.light-mode .photo-controls-left .stitch-bg-switcher,
+#screen-photo-editor.light-mode .photo-controls-left .photo-split-dir-switcher,
+#screen-photo-editor.light-mode .photo-drawer-tabs {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.09);
+}
+
+#screen-photo-editor.light-mode .prs-btn,
+#screen-photo-editor.light-mode .srs-btn,
+#screen-photo-editor.light-mode .pvs-btn,
+#screen-photo-editor.light-mode .psd-btn,
+#screen-photo-editor.light-mode .stitch-bg-btn,
+#screen-photo-editor.light-mode .pdt-tab {
+  color: rgba(0, 0, 0, 0.62);
+}
+
+#screen-photo-editor.light-mode .prs-btn:hover,
+#screen-photo-editor.light-mode .srs-btn:hover,
+#screen-photo-editor.light-mode .pvs-btn:hover,
+#screen-photo-editor.light-mode .psd-btn:hover,
+#screen-photo-editor.light-mode .stitch-bg-btn:hover,
+#screen-photo-editor.light-mode .pdt-tab:hover {
+  color: #000000;
+  background: rgba(0, 0, 0, 0.07);
+}
+
+#screen-photo-editor.light-mode .prs-btn.active,
+#screen-photo-editor.light-mode .srs-btn.active,
+#screen-photo-editor.light-mode .pvs-btn.active,
+#screen-photo-editor.light-mode .psd-btn.active,
+#screen-photo-editor.light-mode .stitch-bg-btn.active,
+#screen-photo-editor.light-mode .pdt-tab.active {
+  background: #000000;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+#screen-photo-editor.light-mode .psd-btn.active svg,
+#screen-photo-editor.light-mode .pdt-tab.active svg {
+  stroke: #ffffff;
+}
+
+#screen-photo-editor.light-mode .pdt-item-btn,
+#screen-photo-editor.light-mode .pdt-chip,
+#screen-photo-editor.light-mode .pdt-sample-btn,
+#screen-photo-editor.light-mode .co-swap-btn,
+#screen-photo-editor.light-mode .co-play-btn,
+#screen-photo-editor.light-mode .pdt-custom-color-btn {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.12);
+  color: rgba(0, 0, 0, 0.82);
+}
+
+#screen-photo-editor.light-mode .pdt-item-btn:hover,
+#screen-photo-editor.light-mode .pdt-chip:hover,
+#screen-photo-editor.light-mode .pdt-sample-btn:hover,
+#screen-photo-editor.light-mode .co-swap-btn:hover,
+#screen-photo-editor.light-mode .co-play-btn:hover,
+#screen-photo-editor.light-mode .pdt-custom-color-btn:hover {
+  background: rgba(0, 0, 0, 0.09);
+  border-color: rgba(0, 0, 0, 0.25);
+  color: #000000;
+}
+
+#screen-photo-editor.light-mode .pdt-item-btn.active,
+#screen-photo-editor.light-mode .pdt-chip.active,
+#screen-photo-editor.light-mode .co-play-btn.primary {
+  background: #000000;
+  border-color: #000000;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+#screen-photo-editor.light-mode .pdt-color-swatch {
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+#screen-photo-editor.light-mode .pdt-color-swatch:hover,
+#screen-photo-editor.light-mode .pdt-color-swatch.active {
+  border-color: #000000;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+#screen-photo-editor.light-mode .pdt-row.toggle-row {
+  border-top-color: rgba(0, 0, 0, 0.08);
+}
+
+#screen-photo-editor.light-mode .pdt-slider {
+  accent-color: #000000;
+}
+
+#screen-photo-editor.light-mode .pdt-toggle .toggle-slider {
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+#screen-photo-editor.light-mode .pdt-toggle input:checked + .toggle-slider {
+  background-color: #000000;
+}
+
+#screen-photo-editor.light-mode .pdt-toggle input:checked + .toggle-slider:before {
+  background-color: #ffffff;
+}
+
+#screen-photo-editor.light-mode .pdt-input-text {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.16);
+  color: #111116;
+}
+
+#screen-photo-editor.light-mode .co-constellation-bar {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+#screen-photo-editor.light-mode .co-constellation-tip {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+#screen-photo-editor.light-mode .co-crop-modal-box {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #111116;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+}
+
+#screen-photo-editor.light-mode .co-crop-title {
+  color: #111116;
+}
+
+#screen-photo-editor.light-mode .co-crop-sub {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+#screen-photo-editor.light-mode .co-crop-viewport-wrap {
+  background: #f0f0ee;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+#screen-photo-editor.light-mode .co-crop-viewport {
+  border-color: rgba(0, 0, 0, 0.25);
 }
 

@@ -1776,7 +1776,49 @@ const EMBEDDED_MASKS = {
     ctx.restore();
   }
 
+  function initPhotoEditorTheme() {
+    const screen = document.getElementById('screen-photo-editor');
+    const btnDark = document.getElementById('photo-dot-dark');
+    const btnLight = document.getElementById('photo-dot-light');
+    if (!screen) return;
+
+    const STORAGE_KEY = 'zinemaker.photoEditorTheme';
+
+    function applyPhotoTheme(isLight) {
+      screen.classList.toggle('light-mode', isLight);
+      if (btnDark) btnDark.setAttribute('aria-pressed', isLight ? 'false' : 'true');
+      if (btnLight) btnLight.setAttribute('aria-pressed', isLight ? 'true' : 'false');
+      try { localStorage.setItem(STORAGE_KEY, isLight ? 'light' : 'dark'); } catch (e) {}
+    }
+
+    let saved = 'dark';
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored === 'light' || stored === 'dark') saved = stored;
+    } catch (e) {}
+    applyPhotoTheme(saved === 'light');
+
+    if (btnDark && !btnDark.dataset.themeBound) {
+      btnDark.dataset.themeBound = '1';
+      btnDark.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        applyPhotoTheme(false);
+      });
+    }
+
+    if (btnLight && !btnLight.dataset.themeBound) {
+      btnLight.dataset.themeBound = '1';
+      btnLight.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        applyPhotoTheme(true);
+      });
+    }
+  }
+
   function bindEvents() {
+    initPhotoEditorTheme();
     // 1. File Upload (Button & Direct Click on Card Photo)
     const fileInput = document.getElementById('photo-file-input');
     if (fileInput) {
