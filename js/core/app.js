@@ -1031,9 +1031,11 @@ function drawScissors(ctx, x, y, size, angle, z) {
   ctx.restore();
 }
 
-function drawNarrowGuideLabel(ctx, text, cx, cy, fontSize, z) {
+function drawNarrowGuideLabel(ctx, text, cx, cy, fontSize, z, rotated = false) {
   ctx.save();
-  ctx.font = `normal 400 ${fontSize}px "Arial Narrow", "Arial", sans-serif`;
+  ctx.translate(cx, cy);
+  if (rotated) ctx.rotate(Math.PI);
+  ctx.font = `normal 400 ${fontSize}px "Arial Narrow", "Archivo Narrow", "Arial", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = guideColor || '#ff0000';
@@ -1043,17 +1045,17 @@ function drawNarrowGuideLabel(ctx, text, cx, cy, fontSize, z) {
 
   if ('letterSpacing' in ctx) {
     ctx.letterSpacing = letterSpacingVal;
-    ctx.fillText(text, cx, cy);
+    ctx.fillText(text, 0, 0);
   } else {
     // Fallback: character-by-character measurement with -9% letter spacing
     const chars = text.split('');
     const widths = chars.map(ch => ctx.measureText(ch).width);
     const totalW = widths.reduce((a, b) => a + b, 0) + (chars.length - 1) * letterSpacingPx;
-    let startX = cx - totalW / 2;
+    let startX = -totalW / 2;
 
     ctx.textAlign = 'left';
     chars.forEach((ch, i) => {
-      ctx.fillText(ch, startX, cy);
+      ctx.fillText(ch, startX, 0);
       startX += widths[i] + letterSpacingPx;
     });
   }
@@ -1100,10 +1102,10 @@ function drawGuides() {
   // 5. Draw frame labels matching user mockup:
   // Font: Arial Narrow, letter-spacing: -9%, lowercase, centered, pure black without white stroke
   const labels = [
-    { col: 0, row: 0, text: 'page 6' },
-    { col: 1, row: 0, text: 'page 5' },
-    { col: 2, row: 0, text: 'page 4' },
-    { col: 3, row: 0, text: 'page 3' },
+    { col: 0, row: 0, text: 'page 6', rotated: true },
+    { col: 1, row: 0, text: 'page 5', rotated: true },
+    { col: 2, row: 0, text: 'page 4', rotated: true },
+    { col: 3, row: 0, text: 'page 3', rotated: true },
     { col: 0, row: 1, text: 'back cover' },
     { col: 1, row: 1, text: 'front cover' },
     { col: 2, row: 1, text: 'page 1' },
@@ -1115,7 +1117,7 @@ function drawGuides() {
   labels.forEach(item => {
     const cx = item.col * SHEET.FW + SHEET.FW / 2;
     const cy = item.row * SHEET.FH + SHEET.FH / 2;
-    drawNarrowGuideLabel(ctx, item.text, cx, cy, fontSize, zoom);
+    drawNarrowGuideLabel(ctx, item.text, cx, cy, fontSize, zoom, item.rotated);
   });
 }
 
