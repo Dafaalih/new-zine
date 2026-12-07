@@ -550,9 +550,9 @@
         </button>
         <input type="file" id="photo-file-input" accept="image/*" class="hidden">
 
-        <!-- Mode Switcher Pill (Photo Stencil vs Cross Stitch Studio) -->
+        <!-- Mode Switcher Pill (Photo Stencil vs Cross Stitch Studio vs Cut Out) -->
         <div class="photo-editor-mode-pill" role="group" aria-label="editor mode">
-          <button type="button" class="mode-pill-btn active" id="btn-mode-cutout" title="Photo stencil & cutout editor">
+          <button type="button" class="mode-pill-btn active" id="btn-mode-cutout" title="Photo stencil & pixel art editor">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="3" width="7" height="7" />
               <rect x="14" y="3" width="7" height="7" />
@@ -568,6 +568,13 @@
               <line x1="20" y1="4" x2="4" y2="20" />
             </svg>
             <span>cross stitch studio</span>
+          </button>
+          <button type="button" class="mode-pill-btn" id="btn-mode-stamp-cutout" title="Cut out collage & stamp editor">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 14.9 8.6 22 9.3 16.6 14 18.2 21 12 17.3 5.8 21 7.4 14 2 9.3 9.1 8.6 12 2" />
+            </svg>
+            <span>cut out</span>
           </button>
         </div>
 
@@ -1028,6 +1035,273 @@
           </div>
         </div>
       </div>
+
+      <!-- ============================================================
+         CUT OUT WORKSPACE (Interactive Split Collage & Shape Stamp)
+         ============================================================ -->
+      <div class="photo-editor-workspace cutout-workspace" id="workspace-stamp-cutout" style="display: none;">
+        <!-- Hidden File Input -->
+        <input type="file" id="cutout-photo-input" accept="image/*" class="hidden">
+
+        <!-- 3D Card Stage matching Pixel UI -->
+        <div class="photo-card-stage-container">
+          <div class="photo-card-stage" id="cutout-card-stage">
+            <div class="photo-interactive-card cutout-interactive-card" id="cutout-card">
+              <canvas id="canvas-stamp-cutout"></canvas>
+              <div class="photo-watermark-tag" id="cutout-watermark-tag">✱new-zine</div>
+            </div>
+          </div>
+          <p class="cutout-stage-hint" id="cutout-stage-hint">draw on either side · stacked saves at 1080 × 1440</p>
+        </div>
+
+        <!-- 2-Column Bottom Controls Row (Matching Pixel Style) -->
+        <div class="photo-editor-controls-row">
+          <!-- Left Column: Format, Layout & Quick Play Actions -->
+          <div class="photo-controls-left">
+            <!-- Format / Aspect Ratio Switcher -->
+            <div class="pcl-section">
+              <span class="pcl-title">format (aspect ratio)</span>
+              <div class="photo-ratio-switcher cutout-ratio-switcher" id="cutout-ratio-switcher" role="group"
+                aria-label="cutout aspect ratio">
+                <button type="button" class="prs-btn active" data-co-ratio="3:4" title="Instagram Portrait (3:4)">3:4</button>
+                <button type="button" class="prs-btn" data-co-ratio="4:5" title="Portrait (4:5)">4:5</button>
+                <button type="button" class="prs-btn" data-co-ratio="1:1" title="Square (1:1)">1:1</button>
+                <button type="button" class="prs-btn" data-co-ratio="9:16" title="Story (9:16)">9:16</button>
+                <button type="button" class="prs-btn" data-co-ratio="16:9" title="Wide (16:9)">16:9</button>
+              </div>
+            </div>
+
+            <!-- Layout Switcher -->
+            <div class="pcl-section">
+              <span class="pcl-title">03 layout</span>
+              <div class="photo-split-dir-switcher cutout-layout-switcher" id="cutout-layout-switcher" role="group"
+                aria-label="cutout layout">
+                <button type="button" class="psd-btn active" data-co-layout="stacked" title="Stacked (Atas-Bawah)">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="3" width="16" height="18" rx="2" />
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                  </svg>
+                  <span>stacked</span>
+                </button>
+                <button type="button" class="psd-btn" data-co-layout="side-by-side" title="Side by Side (Kanan-Kiri)">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <line x1="12" y1="4" x2="12" y2="20" />
+                  </svg>
+                  <span>side by side</span>
+                </button>
+              </div>
+              <button type="button" class="co-swap-btn" id="btn-cutout-swap" title="Tukar posisi foto & warna">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="17 1 21 5 17 9" />
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                  <polyline points="7 23 3 19 7 15" />
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                </svg>
+                <span>swap sides</span>
+              </button>
+            </div>
+
+            <!-- Quick Play Actions -->
+            <div class="pcl-section">
+              <span class="pcl-title">06 play</span>
+              <div class="co-play-actions">
+                <button type="button" class="co-play-btn primary" id="btn-cutout-sprinkle" title="Tabur bentuk acak">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z" />
+                    <circle cx="19" cy="18" r="1.5" />
+                    <circle cx="5" cy="18" r="1.5" />
+                  </svg>
+                  <span>sprinkle</span>
+                </button>
+                <button type="button" class="co-play-btn" id="btn-cutout-undo" title="Batalkan langkah terakhir">
+                  <span>undo</span>
+                </button>
+                <button type="button" class="co-play-btn" id="btn-cutout-restart" title="Hapus semua cut out">
+                  <span>restart</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Style & Adjust Drawer (Matching Pixel UI) -->
+          <div class="photo-controls-right">
+            <div class="photo-editor-drawer cutout-drawer">
+              <!-- Tab Navigation -->
+              <div class="photo-drawer-tabs">
+                <button type="button" class="pdt-tab active" data-co-tab="style">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <polygon points="12 2 14.9 8.6 22 9.3 16.6 14 18.2 21 12 17.3 5.8 21 7.4 14 2 9.3 9.1 8.6 12 2" />
+                  </svg>
+                  <span>style</span>
+                </button>
+                <button type="button" class="pdt-tab" data-co-tab="adjust">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <path d="M21 15l-5-5L5 21" />
+                  </svg>
+                  <span>adjust</span>
+                </button>
+              </div>
+
+              <!-- Tab 1: STYLE (Photo, Color, Shape, Size) -->
+              <div class="photo-tab-panel active" id="co-tab-panel-style">
+                <!-- 01 PHOTO -->
+                <div class="pdt-section">
+                  <div class="pdt-sec-title">
+                    <span class="pdt-sec-tag">01 PHOTO</span>
+                    <span class="pdt-sec-val" id="text-co-photo-status">sample photo</span>
+                  </div>
+                  <div class="co-photo-btn-row">
+                    <button type="button" class="photo-top-btn primary co-choose-photo-btn" id="btn-co-choose-photo">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                      </svg>
+                      <span>choose a photo</span>
+                    </button>
+                    <button type="button" class="photo-top-btn co-crop-photo-btn" id="btn-co-open-crop">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6.13 1L6 16a2 2 0 0 0 2 2h15" />
+                        <path d="M1 6.13L16 6a2 2 0 0 1 2 2v15" />
+                      </svg>
+                      <span>crop</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 02 COLOR -->
+                <div class="pdt-section">
+                  <div class="pdt-sec-title">
+                    <span class="pdt-sec-tag">02 COLOR</span>
+                    <span class="pdt-sec-val" id="text-co-color">#ffc8dd</span>
+                  </div>
+                  <div class="pdt-color-picker-row">
+                    <div class="pdt-palette-swatches" id="co-color-swatches">
+                      <button type="button" class="pdt-color-swatch" data-co-color="#ff3d8b" title="Hot Pink"
+                        style="background:#ff3d8b;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#a3ff12" title="Neon Lime"
+                        style="background:#a3ff12;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#27c8ff" title="Electric Cyan"
+                        style="background:#27c8ff;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#111114" title="Void Black"
+                        style="background:#111114;"></button>
+                      <button type="button" class="pdt-color-swatch active" data-co-color="#ffc8dd" title="Blush Pink"
+                        style="background:#ffc8dd;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#d8c8ff" title="Pastel Lilac"
+                        style="background:#d8c8ff;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#bde0fe" title="Powder Blue"
+                        style="background:#bde0fe;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#fff3b0" title="Butter Yellow"
+                        style="background:#fff3b0;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#ffd6ba" title="Warm Peach"
+                        style="background:#ffd6ba;"></button>
+                      <button type="button" class="pdt-color-swatch" data-co-color="#f5f2eb" title="Warm Cream"
+                        style="background:#f5f2eb;"></button>
+                    </div>
+                    <label class="pdt-custom-color-btn" title="Pick your own color">
+                      <input type="color" id="co-input-custom-color" value="#ffc8dd" class="pdt-native-color-picker">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 2a10 10 0 0 1 0 20" />
+                      </svg>
+                      <span>pick your own</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- 04 SHAPE -->
+                <div class="pdt-section">
+                  <div class="pdt-sec-title">
+                    <span class="pdt-sec-tag">04 SHAPE</span>
+                    <span class="pdt-sec-val" id="text-co-shape">stars</span>
+                  </div>
+                  <div class="pdt-chips-group" id="co-shape-chips">
+                    <button type="button" class="pdt-chip active" data-co-shape="stars">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                        <polygon points="12 2 15 9 22 9.5 16.5 14 18.2 21 12 17.2 5.8 21 7.5 14 2 9.5 9 9 12 2" />
+                      </svg>
+                      <span>stars</span>
+                    </button>
+                    <button type="button" class="pdt-chip" data-co-shape="circles">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                        <circle cx="12" cy="12" r="8" />
+                      </svg>
+                      <span>circles</span>
+                    </button>
+                    <button type="button" class="pdt-chip" data-co-shape="hearts">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                      </svg>
+                      <span>hearts</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 05 SIZE -->
+                <div class="pdt-section">
+                  <div class="pdt-row">
+                    <span class="pdt-label">05 Size</span>
+                    <input type="range" id="co-range-size" min="24" max="150" value="68" class="pdt-slider">
+                    <span class="pdt-val" id="val-co-size">68px</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 2: ADJUST (Tone, Fold Line, Rotation) -->
+              <div class="photo-tab-panel" id="co-tab-panel-adjust">
+                <div class="pdt-row">
+                  <span class="pdt-label">Brightness</span>
+                  <input type="range" id="co-range-bright" min="-40" max="40" value="0" class="pdt-slider">
+                  <span class="pdt-val" id="val-co-bright">0</span>
+                </div>
+                <div class="pdt-row">
+                  <span class="pdt-label">Contrast</span>
+                  <input type="range" id="co-range-contrast" min="-40" max="40" value="0" class="pdt-slider">
+                  <span class="pdt-val" id="val-co-contrast">0</span>
+                </div>
+                <div class="pdt-row toggle-row">
+                  <span class="pdt-label">Playful Shape Tilt</span>
+                  <label class="pdt-toggle" title="Putar sedikit sudut tiap bentuk agar natural">
+                    <input type="checkbox" id="co-toggle-tilt" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="pdt-row toggle-row">
+                  <span class="pdt-label">Show Fold Line</span>
+                  <label class="pdt-toggle" title="Tampilkan garis lipatan antara foto dan warna">
+                    <input type="checkbox" id="co-toggle-fold" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cut Out Crop Modal -->
+      <div class="overlay hidden" id="cutout-crop-modal" role="dialog" aria-modal="true" aria-label="crop photo">
+        <div class="modal-box co-crop-modal-box">
+          <div class="co-crop-head">
+            <h3 class="co-crop-title">[ crop ]</h3>
+            <p class="co-crop-sub">drag to move · slide to zoom</p>
+          </div>
+          <div class="co-crop-viewport-wrap">
+            <div class="co-crop-viewport" id="co-crop-viewport">
+              <canvas id="co-crop-canvas"></canvas>
+            </div>
+          </div>
+          <div class="co-crop-zoom-row">
+            <input type="range" id="co-crop-zoom" min="100" max="300" value="100" class="pdt-slider">
+          </div>
+          <div class="co-crop-actions">
+            <button type="button" class="photo-top-btn" id="btn-co-crop-cancel">cancel</button>
+            <button type="button" class="photo-top-btn primary" id="btn-co-crop-apply">use this crop</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ============================================================
@@ -1243,6 +1517,7 @@
   <script src="js/tools/photo-editor.js"></script>
   <script src="js/tools/stitch-assets.js"></script>
   <script src="js/tools/cross-stitch.js"></script>
+  <script src="js/tools/cut-out.js"></script>
   <script src="js/landing/flipbook.js"></script>
   <script src="js/core/templates.js"></script>
   <script src="js/editor/snapping.js"></script>

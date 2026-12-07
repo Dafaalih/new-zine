@@ -7626,7 +7626,7 @@ body.light-theme #screen-landing .split-media {
   stroke: #000000;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .photo-editor-mode-pill .mode-pill-btn span {
     display: none;
   }
@@ -8536,5 +8536,217 @@ body.light-theme #screen-landing .split-media {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ============================================================
+   CUT OUT TOOL (MATCHING PIXEL STUDIO UI)
+   ============================================================ */
+.cutout-workspace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1000px;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.cutout-interactive-card {
+  position: relative;
+  cursor: crosshair;
+}
+
+.cutout-interactive-card canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+}
+
+.cutout-stage-hint {
+  margin: 8px 0 0;
+  font-family: 'Arial Narrow', Arial, sans-serif;
+  font-stretch: condensed;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.45);
+  text-align: center;
+}
+
+.co-swap-btn {
+  width: 100%;
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.8);
+  font-family: 'Arial Narrow', Arial, sans-serif;
+  font-stretch: condensed;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.co-swap-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.co-play-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.co-play-btn {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.82);
+  font-family: 'Arial Narrow', Arial, sans-serif;
+  font-stretch: condensed;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.co-play-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.co-play-btn.primary {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.co-play-btn.primary:hover {
+  background: #ececec;
+  border-color: #ececec;
+  color: #000000;
+}
+
+.co-photo-btn-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.co-choose-photo-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.co-crop-photo-btn {
+  justify-content: center;
+}
+
+/* Cut Out Crop Modal */
+#cutout-crop-modal {
+  z-index: 250;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.co-crop-modal-box {
+  max-width: 400px;
+  background: #111114;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+}
+
+.co-crop-head {
+  text-align: center;
+}
+
+.co-crop-title {
+  margin: 0;
+  font-family: 'Arial Narrow', Arial, sans-serif;
+  font-stretch: condensed;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.co-crop-sub {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.co-crop-viewport-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: #0a0a0d;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.co-crop-viewport {
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  cursor: grab;
+  touch-action: none;
+}
+
+.co-crop-viewport:active {
+  cursor: grabbing;
+}
+
+.co-crop-viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.co-crop-zoom-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.co-crop-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+  .co-photo-btn-row .photo-top-btn span {
+    display: inline !important;
+  }
+  .co-photo-btn-row .photo-top-btn {
+    padding: 8px 12px;
+  }
 }
 

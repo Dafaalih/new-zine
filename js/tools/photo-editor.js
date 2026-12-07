@@ -1878,9 +1878,9 @@ const EMBEDDED_MASKS = {
     });
 
     // 4. View mode switcher
-    const viewBtns = document.querySelectorAll('.pvs-btn');
+    const viewBtns = document.querySelectorAll('#workspace-cutout .pvs-btn');
     const splitDirContainer = document.getElementById('photo-split-section') || document.getElementById('photo-split-dir-switcher');
-    const splitDirBtns = document.querySelectorAll('.psd-btn');
+    const splitDirBtns = document.querySelectorAll('#workspace-cutout .psd-btn');
 
     viewBtns.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2064,6 +2064,10 @@ const EMBEDDED_MASKS = {
         if (btnStitch && btnStitch.classList.contains('active') && window.ZineCrossStitch?.exportPNG) {
           return window.ZineCrossStitch.exportPNG();
         }
+        const btnStampCutout = document.getElementById('btn-mode-stamp-cutout');
+        if (btnStampCutout && btnStampCutout.classList.contains('active') && window.ZineCutOut?.exportPNG) {
+          return window.ZineCutOut.exportPNG();
+        }
         exportFullCardImage();
       });
     }
@@ -2074,6 +2078,10 @@ const EMBEDDED_MASKS = {
         const btnStitch = document.getElementById('btn-mode-stitch');
         if (btnStitch && btnStitch.classList.contains('active') && window.ZineCrossStitch?.addToZine) {
           return window.ZineCrossStitch.addToZine();
+        }
+        const btnStampCutout = document.getElementById('btn-mode-stamp-cutout');
+        if (btnStampCutout && btnStampCutout.classList.contains('active') && window.ZineCutOut?.addToZine) {
+          return window.ZineCutOut.addToZine();
         }
         addPhotoToZineCanvas();
       });
@@ -2394,7 +2402,14 @@ const EMBEDDED_MASKS = {
     render: render,
     renderEmboss: renderEmboss,
     loadPhotoFromFile: loadPhotoFromFile,
+    insertImageToActiveCanvas: insertImageToActiveCanvas,
     getCurrentImage: () => state.currentImage,
-    getExportDataURL: () => (state.editorMode === 'emboss' && cvEmboss) ? cvEmboss.toDataURL('image/png') : generateHighResCardCanvas().toDataURL('image/png')
+    getExportDataURL: () => {
+      const btnStampCutout = document.getElementById('btn-mode-stamp-cutout');
+      if (btnStampCutout && btnStampCutout.classList.contains('active') && window.ZineCutOut?.getExportDataURL) {
+        return window.ZineCutOut.getExportDataURL();
+      }
+      return (state.editorMode === 'emboss' && cvEmboss) ? cvEmboss.toDataURL('image/png') : generateHighResCardCanvas().toDataURL('image/png');
+    }
   };
 })();

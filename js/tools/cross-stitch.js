@@ -1363,18 +1363,22 @@
       });
     }
 
-    // 6. Mode Switcher (Photo Stencil Cutout vs Cross Stitch Studio)
+    // 6. Mode Switcher (Photo Stencil Cutout vs Cross Stitch Studio vs Cut Out)
     const btnModeCutout = document.getElementById('btn-mode-cutout');
     const btnModeStitch = document.getElementById('btn-mode-stitch');
+    const btnModeStampCutout = document.getElementById('btn-mode-stamp-cutout');
     const wsCutout = document.getElementById('workspace-cutout');
     const wsStitch = document.getElementById('workspace-stitch');
+    const wsStampCutout = document.getElementById('workspace-stamp-cutout');
 
     if (btnModeCutout && btnModeStitch) {
       btnModeCutout.addEventListener('click', () => {
         btnModeCutout.classList.add('active');
         btnModeStitch.classList.remove('active');
+        if (btnModeStampCutout) btnModeStampCutout.classList.remove('active');
         if (wsCutout) wsCutout.style.display = 'flex';
         if (wsStitch) wsStitch.style.display = 'none';
+        if (wsStampCutout) wsStampCutout.style.display = 'none';
         // Reset drawer tab to style
         const tabStyle = document.querySelector('.photo-editor-drawer .pdt-tab[data-tab="style"]');
         if (tabStyle) tabStyle.click();
@@ -1384,8 +1388,10 @@
       btnModeStitch.addEventListener('click', () => {
         btnModeStitch.classList.add('active');
         btnModeCutout.classList.remove('active');
+        if (btnModeStampCutout) btnModeStampCutout.classList.remove('active');
         if (wsCutout) wsCutout.style.display = 'none';
         if (wsStitch) wsStitch.style.display = 'flex';
+        if (wsStampCutout) wsStampCutout.style.display = 'none';
         // Ensure active tab panel in stitch drawer is shown
         const activeTab = document.querySelector('.stitch-drawer .pdt-tab.active') || document.querySelector('.stitch-drawer .pdt-tab[data-stitch-tab="motif"]');
         if (activeTab) {
