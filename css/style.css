@@ -7601,12 +7601,47 @@ body.light-theme #screen-landing .split-media {
 }
 
 @media (max-width: 900px) {
+  .photo-editor-top {
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  .photo-editor-mode-pill {
+    position: static;
+    left: auto;
+    transform: none;
+    flex-shrink: 0;
+  }
   .photo-editor-mode-pill .mode-pill-btn span {
     display: none;
   }
   .photo-editor-mode-pill .mode-pill-btn {
     padding: 0 8px;
     width: 30px;
+  }
+}
+
+@media (max-width: 768px) {
+  .photo-editor-top .photo-top-btn span {
+    display: none;
+  }
+  .photo-editor-top .photo-top-btn {
+    padding: 8px;
+  }
+  .photo-editor-top-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .photo-theme-toggle {
+    gap: 6px;
+    margin-left: 2px;
+    padding: 4px 2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .photo-editor-top {
+    padding: 10px 12px;
+    gap: 6px;
   }
 }
 
@@ -9165,12 +9200,17 @@ body.light-theme #screen-landing .split-media {
 }
 
 @media (max-width: 600px) {
+  .co-export-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
   .co-export-actions .photo-top-btn span {
     display: inline !important;
   }
   .co-export-actions .photo-top-btn {
     padding: 9px 10px;
     font-size: 11px;
+    min-width: 0;
   }
 }
 

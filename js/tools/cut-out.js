@@ -414,18 +414,6 @@
 
       ctx.restore();
     }
-
-    // 5. Watermark for export
-    if (includeWatermark) {
-      ctx.save();
-      ctx.font = '600 ' + Math.round(W * 0.019) + 'px Arial, sans-serif';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-      ctx.shadowBlur = 6;
-      ctx.textAlign = 'right';
-      ctx.fillText('✱new-zine', W - 26, H - 22);
-      ctx.restore();
-    }
   }
 
   function render() {

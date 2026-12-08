@@ -1278,12 +1278,6 @@ const EMBEDDED_MASKS = {
 
     // 4. Render Photorealistic Relief
     renderReliefShader(ctx, maskCv, W, H, nx, ny, depth, isDeboss, state.emboss.foil);
-
-    // Update watermark tag visibility
-    const wmTag = document.getElementById('emboss-watermark-tag');
-    if (wmTag) {
-      wmTag.style.display = 'block';
-    }
   }
 
   function renderReliefShader(targetCtx, maskCv, W, H, nx, ny, depth, isDeboss, foilType) {
