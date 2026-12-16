@@ -260,6 +260,10 @@
               <span class="fb-icon-wrap" id="fbAutoIcon">${ICONS.play}</span>
               <span class="fb-tool-label">auto</span>
             </button>
+            <button type="button" class="fb-tool-btn" id="fbVideoBtn" title="Simpan preview 3D sebagai video">
+              <span class="fb-icon-wrap">${ICONS.export}</span>
+              <span class="fb-tool-label" id="fbVideoLabel">export video</span>
+            </button>
             <button type="button" class="fb-tool-btn primary" id="fbExportShortcut" title="Open print & export options">
               <span class="fb-icon-wrap">${ICONS.export}</span>
               <span>export pdf</span>
@@ -324,6 +328,7 @@
   }
 
   function resize() {
+    if (recording) return;
     dpr = Math.min(devicePixelRatio || 1, 2);
     W = cv.clientWidth; H = cv.clientHeight;
     if (!W || !H || !src.length) return;
@@ -382,6 +387,7 @@
   }
 
   function go(to) {
+    if (recording) return;
     to = clamp(to, 0, leaves());
     if (to !== target) playPaperSound();
     target = currentSpread = to;
@@ -405,6 +411,7 @@
     cv = modalEl.querySelector('#fbCanvas');
     g = cv.getContext('2d');
     cv.onpointerdown = e => {
+      if (recording) return;
       cv.setPointerCapture(e.pointerId); cancelAnimationFrame(raf); raf = 0; vel = 0;
       drag = { x: e.clientX, start: pos, moved: false, v: 0, px: pos, t: e.timeStamp };
     };
@@ -447,6 +454,100 @@
   }
 
   function flipToSpread(from, to) { go(to); }
+
+  /* ============================================================
+     EXPORT VIDEO (1920x1080): cover -> semua halaman -> back
+     ============================================================ */
+  let recording = false, cancelRec = false;
+  const HOLD = 1.1, TURN = 1.2;
+
+  async function saveVideo(blob, filename) {
+    if (window.claude?.use) {
+      const downloads = await window.claude.use('downloads');
+      if (downloads) return downloads.save({ filename, data: blob });
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+
+  async function exportVideo() {
+    if (recording || !src.length) return;
+    const label = modalEl.querySelector('#fbVideoLabel');
+    const mime = window.MediaRecorder && ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+      .find(t => MediaRecorder.isTypeSupported(t));
+    if (!mime) { label.textContent = 'browser tidak mendukung'; return; }
+
+    stopAutoPlay();
+    cancelAnimationFrame(raf); raf = 0; drag = null;
+    recording = true; cancelRec = false;
+
+    const out = document.createElement('canvas');
+    out.width = 1920; out.height = 1080;
+    const octx = out.getContext('2d');
+    const screen = { g, W, H, PW, PH, dpr, pos: target };
+    const n = leaves(), total = (n + 1) * HOLD + n * TURN;
+
+    // gambar satu frame video, lalu kembalikan ukuran layar
+    function frame(t) {
+      const k = Math.min(Math.floor(t / (HOLD + TURN)), n);
+      const u = Math.max(0, Math.min((t - k * (HOLD + TURN) - HOLD) / TURN, 1));
+      pos = Math.min(k + 0.5 - Math.cos(Math.PI * u) / 2, n);
+      const keep = { g, W, H, PW, PH, dpr };
+      g = octx; W = 1920; H = 1080; dpr = 1;
+      PW = Math.min(820, 900 / RATIO); PH = PW * RATIO;
+      draw();
+      octx.globalCompositeOperation = 'destination-over';
+      octx.fillStyle = '#0e0f12';
+      octx.fillRect(0, 0, 1920, 1080);
+      octx.globalCompositeOperation = 'source-over';
+      ({ g, W, H, PW, PH, dpr } = keep);
+    }
+
+    // halaman dirender ulang pada ukuran video supaya tajam
+    PW = Math.min(820, 900 / RATIO); PH = PW * RATIO; dpr = 1;
+    bake();
+    frame(0);
+
+    const stream = out.captureStream(60);
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+    rec.start(500);
+
+    await new Promise(done => {
+      let start = 0;
+      requestAnimationFrame(function step(now) {
+        if (!start) start = now;
+        const t = (now - start) / 1000;
+        if (cancelRec || t >= total) return done();
+        frame(t);
+        label.textContent = 'merekam ' + Math.round(t / total * 100) + '%';
+        requestAnimationFrame(step);
+      });
+    });
+
+    rec.stop();
+    await stopped;
+    stream.getTracks().forEach(t => t.stop());
+
+    ({ g, W, H, PW, PH, dpr } = screen);
+    pos = target = screen.pos; vel = 0;
+    recording = false;
+    label.textContent = 'export video';
+    resize();
+
+    if (cancelRec) return;
+    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+    try {
+      await saveVideo(new Blob(chunks, { type: mime.split(';')[0] }), 'flipbook-zine.' + ext);
+    } catch (e) {
+      label.textContent = 'gagal menyimpan';
+    }
+  }
 
   /* ============================================================
      SPREAD NAVIGATION
@@ -513,6 +614,7 @@
      VIEW MODE TOGGLE: 3D ANGLED vs FLAT SPREAD
      ============================================================ */
   function toggleViewMode() {
+    if (recording) return;
     is3DAngled = !is3DAngled;
     const vp = document.querySelector('#fbViewport');
     const toggleBtn = document.querySelector('#fbViewToggle');
@@ -595,6 +697,7 @@
       });
     }
 
+    modalEl.querySelector('#fbVideoBtn').addEventListener('click', exportVideo);
     if (autoToggle) autoToggle.addEventListener('click', toggleAutoPlay);
 
     if (exportBtn) {
@@ -654,6 +757,7 @@
   function closeFlipbook() {
     if (!modalEl) return;
     stopAutoPlay();
+    cancelRec = true;
     modalEl.classList.add('hidden');
     document.body.style.overflow = '';
   }
