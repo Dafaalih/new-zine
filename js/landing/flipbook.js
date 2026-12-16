@@ -1,4 +1,4 @@
-(function() {
+(function () {
   'use strict';
 
   /* ============================================================
@@ -127,7 +127,7 @@
       sheetCanvas.renderAll();
 
       // Render clean full-res sheet
-      const renderedSheet = sheetCanvas.toCanvasElement(1.0);
+      const renderedSheet = sheetCanvas.toCanvasElement(3);
 
       // 5. RESTORE CANVAS STATE IMMEDIATELY
       hiddenObjs.forEach(o => { o.visible = true; });
@@ -144,9 +144,10 @@
 
       ZINE8_ORDER.forEach((item, idx) => {
         const cv = document.createElement('canvas');
-        cv.width = fw;
-        cv.height = fh;
+        cv.width = fw * 3;
+        cv.height = fh * 3;
         const ctx = cv.getContext('2d');
+        ctx.scale(3, 3);
 
         // Pure white background
         ctx.fillStyle = '#ffffff';
@@ -179,7 +180,7 @@
         p.canvas.setDimensions({ width: baseW, height: baseH });
         p.canvas.renderAll();
 
-        const dataUrl = p.canvas.toDataURL({ format: 'jpeg', quality: 0.95 });
+        const dataUrl = p.canvas.toDataURL({ format: 'jpeg', quality: 0.95, multiplier: 2 });
 
         p.canvas.setViewportTransform(prevVpt);
         p.canvas.setDimensions({ width: prevW, height: prevH });
@@ -274,53 +275,7 @@
           <!-- Ambient Studio Lighting -->
           <div class="fb-ambient-glow" aria-hidden="true"></div>
 
-          <!-- The Book Stage Component (ALWAYS FIXED 680px x 480px) -->
-          <div class="fb-stage-wrap" id="fbStageWrap">
-            <!-- Contact Ground Shadow -->
-            <div class="fb-book-ground-shadow" aria-hidden="true"></div>
-
-            <!-- Soft background page deck peeking out (matching reference video) -->
-            <div class="fb-paper-deck fb-deck-left" id="fbDeckLeft" aria-hidden="true"></div>
-            <div class="fb-paper-deck fb-deck-right" id="fbDeckRight" aria-hidden="true"></div>
-
-            <!-- The Book Spread -->
-            <div class="fb-book-spread" id="fbBookSpread">
-              <!-- Left Page -->
-              <div class="fb-page-wing fb-wing-left" id="fbPageLeftWrap" title="Click to turn to previous page">
-                <div class="fb-wing-clip" id="fbLeftClip">
-                  <img src="" class="fb-page-img" id="fbLeftImg" draggable="false">
-                  <div class="fb-inner-spine-shadow left"></div>
-                  <div class="fb-paper-glare"></div>
-                  <div class="fb-page-footer-num" id="fbLeftNum"></div>
-                </div>
-              </div>
-
-              <!-- Center Vertical Spine -->
-              <div class="fb-center-spine" aria-hidden="true"></div>
-
-              <!-- Right Page -->
-              <div class="fb-page-wing fb-wing-right" id="fbPageRightWrap" title="Click to turn to next page">
-                <div class="fb-wing-clip" id="fbRightClip">
-                  <img src="" class="fb-page-img" id="fbRightImg" draggable="false">
-                  <div class="fb-inner-spine-shadow right"></div>
-                  <div class="fb-paper-glare"></div>
-                  <div class="fb-page-footer-num" id="fbRightNum"></div>
-                </div>
-              </div>
-
-              <!-- Animated 3D Turning Leaf -->
-              <div class="fb-turning-leaf" id="fbTurningLeaf" style="display:none;" aria-hidden="true">
-                <div class="fb-leaf-face fb-leaf-front">
-                  <img src="" class="fb-page-img" id="fbLeafFrontImg" draggable="false">
-                  <div class="fb-leaf-shading" id="fbFrontShade"></div>
-                </div>
-                <div class="fb-leaf-face fb-leaf-back">
-                  <img src="" class="fb-page-img" id="fbLeafBackImg" draggable="false">
-                  <div class="fb-leaf-shading" id="fbBackShade"></div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <canvas class="fb-canvas" id="fbCanvas" aria-label="Halaman zine"></canvas>
 
           <!-- Side Floating Nav Arrows -->
           <button type="button" class="fb-nav-arrow fb-prev" id="fbPrevBtn" title="Previous page (Left Arrow)">
@@ -343,189 +298,155 @@
 
     document.body.appendChild(modalEl);
     bindEvents();
+    initBook();
     injectStyles();
   }
 
   /* ============================================================
-     SET SPREAD STATIC STATE (NO LAYOUT SHIFT)
+     BUKU (CANVAS): lembaran melengkung, bisa digeser
      ============================================================ */
-  function applyStaticSpread(spreadIdx) {
-    const leftImg = document.querySelector('#fbLeftImg');
-    const rightImg = document.querySelector('#fbRightImg');
-    const leftClip = document.querySelector('#fbLeftClip');
-    const rightClip = document.querySelector('#fbRightClip');
-    const leftNum = document.querySelector('#fbLeftNum');
-    const rightNum = document.querySelector('#fbRightNum');
-    const deckLeft = document.querySelector('#fbDeckLeft');
-    const deckRight = document.querySelector('#fbDeckRight');
-    const spreadWrap = document.querySelector('#fbBookSpread');
-    if (!leftImg || !rightImg || !spreadWrap) return;
+  const CURL = 1.15, SPEED = 62, STRIPS = 64;
+  let cv, g, src = [], pages = [], W, H, PW, PH, dpr, RATIO = 1.414;
+  let pos = 0, vel = 0, target = 0, drag = null, last = 0, raf = 0;
+  const leaves = () => totalSpreads - 1;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-    const data = getSpreadPages(spreadIdx);
+  /* Pre-render tiap halaman sesuai ukuran layar supaya tajam dan ringan */
+  function bake() {
+    pages = src.map(img => {
+      const c = document.createElement('canvas');
+      c.width = Math.round(PW * dpr); c.height = Math.round(PH * dpr);
+      const s = Math.max(c.width / img.width, c.height / img.height);
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+      x.drawImage(img, (c.width - img.width * s) / 2, (c.height - img.height * s) / 2, img.width * s, img.height * s);
+      return c;
+    });
+  }
 
-    // Update centerfold status class
-    spreadWrap.classList.toggle('is-centerfold', spreadIdx === 2);
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    if (!W || !H || !src.length) return;
+    cv.width = W * dpr; cv.height = H * dpr;
+    PW = Math.max(40, Math.min((W - (W > 700 ? 160 : 24)) / 2, (H - 48) / RATIO)); PH = PW * RATIO;
+    bake(); draw();
+  }
 
-    // Update left page
-    if (data.left) {
-      leftImg.src = data.left.dataUrl;
-      leftImg.style.display = 'block';
-      leftClip.className = 'fb-wing-clip has-page';
-      leftNum.innerHTML = `<span>${data.left.label}</span>`;
-    } else {
-      // Cover state: left wing is clean closed desk plate
-      leftImg.src = '';
-      leftImg.style.display = 'none';
-      leftClip.className = 'fb-wing-clip is-empty';
-      leftNum.innerHTML = '';
+  /* Bayangan lipatan tengah */
+  function page(img, x, y, side) {
+    if (!img) return;
+    g.drawImage(img, x, y, PW, PH);
+    const spine = side < 0 ? x + PW : x, end = spine + side * PW * .12;
+    const s = g.createLinearGradient(spine, 0, end, 0);
+    s.addColorStop(0, 'rgba(0,0,0,.28)'); s.addColorStop(.3, 'rgba(0,0,0,.08)'); s.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = s; g.fillRect(Math.min(spine, end), y, PW * .12, PH);
+  }
+
+  function draw() {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const n = leaves(), k = clamp(Math.floor(pos), 0, n - 1), t = clamp(pos - k, 0, 1);
+    // buku tertutup digeser ke tengah
+    const shift = pos < 1 ? -(1 - pos) * PW / 2 : pos > n - 1 ? (pos - n + 1) * PW / 2 : 0;
+    const cx = W / 2 + shift, y = (H - PH) / 2;
+    const L = pages[2 * k - 1], R = t > 0 ? pages[2 * k + 2] : pages[2 * k];
+
+    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.fillStyle = '#111';
+    if (L) g.fillRect(cx - PW, y, PW, PH);
+    if (R) g.fillRect(cx, y, PW, PH);
+    g.restore();
+    page(L, cx - PW, y, -1); page(R, cx, y, 1);
+    if (t <= 0) return;
+
+    // lembaran yang sedang dibalik
+    const theta = t * Math.PI, ds = PW / STRIPS, D = PW * (is3DAngled ? 4 : 40), list = [];
+    let x = 0, z = 0;
+    for (let i = 0; i < STRIPS; i++) {
+      const a = theta - CURL * Math.sin(theta) * ((i + .5) / STRIPS) ** 1.3;
+      const x1 = x + Math.cos(a) * ds, z1 = z + Math.sin(a) * ds;
+      const p0 = D / (D - z), p1 = D / (D - z1);
+      list.push({ i, a, z: (z + z1) / 2, p: (p0 + p1) / 2, l: cx + x * p0, r: cx + x1 * p1 });
+      x = x1; z = z1;
     }
-
-    // Update right page
-    if (data.right) {
-      rightImg.src = data.right.dataUrl;
-      rightImg.style.display = 'block';
-      rightClip.className = 'fb-wing-clip has-page';
-      rightNum.innerHTML = `<span>${data.right.label}</span>${spreadIdx === 2 ? '<span class="centerfold-tag">CENTERFOLD</span>' : ''}`;
-    } else {
-      // Back cover state: right wing is clean closed desk plate
-      rightImg.src = '';
-      rightImg.style.display = 'none';
-      rightClip.className = 'fb-wing-clip is-empty';
-      rightNum.innerHTML = '';
+    list.sort((a, b) => a.z - b.z);
+    for (const s of list) {
+      const front = s.r >= s.l, img = front ? pages[2 * k] : pages[2 * k + 1];
+      const snap = v => Math.round(v * dpr) / dpr;
+      const left = Math.floor(Math.min(s.l, s.r) * dpr) / dpr, w = Math.ceil(Math.max(s.l, s.r) * dpr) / dpr - left;
+      const top = snap(H / 2 - PH * s.p / 2), h = snap(PH * s.p);
+      const u = front ? s.i / STRIPS : 1 - (s.i + 1) / STRIPS;
+      if (img) g.drawImage(img, u * img.width, 0, img.width / STRIPS, img.height, left, top, w, h);
+      else { g.fillStyle = '#ddd'; g.fillRect(left, top, w, h); }
+      g.fillStyle = `rgba(0,0,0,${(1 - Math.abs(Math.cos(s.a))) * .32})`;
+      g.fillRect(left, top, w, h);
     }
+  }
 
-    // Update clean background paper decks
-    if (deckLeft) {
-      deckLeft.classList.toggle('visible', spreadIdx > 0);
-    }
-    if (deckRight) {
-      deckRight.classList.toggle('visible', spreadIdx < totalSpreads - 1);
-    }
-
+  function go(to) {
+    to = clamp(to, 0, leaves());
+    if (to !== target) playPaperSound();
+    target = currentSpread = to;
     updatePills();
     updateNavButtons();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { pos = to; vel = 0; return draw(); }
+    run();
+  }
+  function run() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function tick(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    vel += (SPEED * (target - pos) - 2 * Math.sqrt(SPEED) * vel) * dt;   // pegas tanpa pantulan
+    vel = clamp(vel, -3.5, 3.5);
+    pos = clamp(pos + vel * dt, 0, leaves());
+    if (Math.abs(target - pos) < .002 && Math.abs(vel) < .02) { pos = target; vel = 0; raf = 0; }
+    else raf = requestAnimationFrame(tick);
+    draw();
   }
 
-  /* ============================================================
-     BUTTERY SMOOTH 3D FLIP ANIMATION
-     ============================================================ */
-  function flipToSpread(fromSpread, toSpread, direction) {
-    if (isAnimating) return;
-    isAnimating = true;
-
-    playPaperSound();
-
-    const flipper = document.querySelector('#fbTurningLeaf');
-    const frontImg = document.querySelector('#fbLeafFrontImg');
-    const backImg = document.querySelector('#fbLeafBackImg');
-    const leftImg = document.querySelector('#fbLeftImg');
-    const rightImg = document.querySelector('#fbRightImg');
-    const leftClip = document.querySelector('#fbLeftClip');
-    const rightClip = document.querySelector('#fbRightClip');
-    const leftNum = document.querySelector('#fbLeftNum');
-    const rightNum = document.querySelector('#fbRightNum');
-    const deckLeft = document.querySelector('#fbDeckLeft');
-    const deckRight = document.querySelector('#fbDeckRight');
-
-    const fromData = getSpreadPages(fromSpread);
-    const toData = getSpreadPages(toSpread);
-
-    if (direction === 'next') {
-      // Flipping right page over to left
-      flipper.className = 'fb-turning-leaf is-turning-next';
-      frontImg.src = fromData.right ? fromData.right.dataUrl : '';
-      backImg.src = toData.left ? toData.left.dataUrl : '';
-
-      // Reveal target right page underneath immediately
-      if (toData.right) {
-        rightImg.src = toData.right.dataUrl;
-        rightImg.style.display = 'block';
-        rightClip.className = 'fb-wing-clip has-page';
-        rightNum.innerHTML = `<span>${toData.right.label}</span>${toSpread === 2 ? '<span class="centerfold-tag">CENTERFOLD</span>' : ''}`;
-      } else {
-        rightImg.src = '';
-        rightImg.style.display = 'none';
-        rightClip.className = 'fb-wing-clip is-empty';
-        rightNum.innerHTML = '';
+  function initBook() {
+    cv = modalEl.querySelector('#fbCanvas');
+    g = cv.getContext('2d');
+    cv.onpointerdown = e => {
+      cv.setPointerCapture(e.pointerId); cancelAnimationFrame(raf); raf = 0; vel = 0;
+      drag = { x: e.clientX, start: pos, moved: false, v: 0, px: pos, t: e.timeStamp };
+    };
+    cv.onpointermove = e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) drag.moved = true;
+      if (!drag.moved) return;
+      const base = Math.round(drag.start);
+      pos = clamp(drag.start - dx / (PW * 1.6), Math.max(0, base - 1), Math.min(leaves(), base + 1));
+      drag.v = (pos - drag.px) / Math.max(1, e.timeStamp - drag.t) * 1000; drag.px = pos; drag.t = e.timeStamp;
+      draw();
+    };
+    cv.onpointerup = e => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (!d.moved) {
+        const right = e.clientX - cv.getBoundingClientRect().left > W / 2 || target === 0;
+        return go(Math.round(d.start) + (right && target < leaves() ? 1 : -1));
       }
+      vel = clamp(d.v, -3.5, 3.5);
+      go(Math.round(pos + clamp(d.v * .2, -.5, .5))); run();
+    };
+    cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
 
-      flipper.style.display = 'block';
-      void flipper.offsetWidth; // Force reflow
-      flipper.classList.add('animate');
-
-      setTimeout(() => {
-        // Complete flip on left side
-        if (toData.left) {
-          leftImg.src = toData.left.dataUrl;
-          leftImg.style.display = 'block';
-          leftClip.className = 'fb-wing-clip has-page';
-          leftNum.innerHTML = `<span>${toData.left.label}</span>`;
-        } else {
-          leftImg.src = '';
-          leftImg.style.display = 'none';
-          leftClip.className = 'fb-wing-clip is-empty';
-          leftNum.innerHTML = '';
-        }
-
-        flipper.style.display = 'none';
-        flipper.className = 'fb-turning-leaf';
-
-        currentSpread = toSpread;
-        if (deckLeft) deckLeft.classList.toggle('visible', currentSpread > 0);
-        if (deckRight) deckRight.classList.toggle('visible', currentSpread < totalSpreads - 1);
-        updatePills();
-        updateNavButtons();
-        isAnimating = false;
-      }, 550);
-    } else {
-      // Flipping left page over to right
-      flipper.className = 'fb-turning-leaf is-turning-prev';
-      frontImg.src = fromData.left ? fromData.left.dataUrl : '';
-      backImg.src = toData.right ? toData.right.dataUrl : '';
-
-      // Reveal target left page underneath immediately
-      if (toData.left) {
-        leftImg.src = toData.left.dataUrl;
-        leftImg.style.display = 'block';
-        leftClip.className = 'fb-wing-clip has-page';
-        leftNum.innerHTML = `<span>${toData.left.label}</span>`;
-      } else {
-        leftImg.src = '';
-        leftImg.style.display = 'none';
-        leftClip.className = 'fb-wing-clip is-empty';
-        leftNum.innerHTML = '';
-      }
-
-      flipper.style.display = 'block';
-      void flipper.offsetWidth;
-      flipper.classList.add('animate');
-
-      setTimeout(() => {
-        // Complete flip on right side
-        if (toData.right) {
-          rightImg.src = toData.right.dataUrl;
-          rightImg.style.display = 'block';
-          rightClip.className = 'fb-wing-clip has-page';
-          rightNum.innerHTML = `<span>${toData.right.label}</span>${toSpread === 2 ? '<span class="centerfold-tag">CENTERFOLD</span>' : ''}`;
-        } else {
-          rightImg.src = '';
-          rightImg.style.display = 'none';
-          rightClip.className = 'fb-wing-clip is-empty';
-          rightNum.innerHTML = '';
-        }
-
-        flipper.style.display = 'none';
-        flipper.className = 'fb-turning-leaf';
-
-        currentSpread = toSpread;
-        if (deckLeft) deckLeft.classList.toggle('visible', currentSpread > 0);
-        if (deckRight) deckRight.classList.toggle('visible', currentSpread < totalSpreads - 1);
-        updatePills();
-        updateNavButtons();
-        isAnimating = false;
-      }, 550);
-    }
+    new ResizeObserver(resize).observe(cv);
   }
+
+  async function applyStaticSpread(spreadIdx) {
+    cancelAnimationFrame(raf); raf = 0; vel = 0; drag = null;
+    src = [];
+    pos = target = currentSpread = spreadIdx;
+    updatePills();
+    updateNavButtons();
+    const imgs = await Promise.all(pageImages.map(async p => {
+      const i = new Image(); i.src = p.dataUrl; await i.decode(); return i;
+    }));
+    src = imgs;
+    RATIO = src[0].height / src[0].width;
+    resize();
+  }
+
+  function flipToSpread(from, to) { go(to); }
 
   /* ============================================================
      SPREAD NAVIGATION
@@ -604,6 +525,7 @@
     if (toggleBtn) toggleBtn.classList.toggle('active', is3DAngled);
     if (icon) icon.innerHTML = is3DAngled ? ICONS.view3D : ICONS.viewFlat;
     if (label) label.textContent = is3DAngled ? '3D view' : 'flat view';
+    draw();
   }
 
   /* ============================================================
@@ -1168,6 +1090,9 @@
       .fb-turning-leaf.animate .fb-leaf-shading {
         opacity: 0.28;
       }
+
+      .fb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+      .fb-canvas:active { cursor: grabbing; }
 
       /* Nav Arrows */
       .fb-nav-arrow {
