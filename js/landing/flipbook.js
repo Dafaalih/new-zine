@@ -473,12 +473,93 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
 
+  /* MP4 utuh (bukan terfragmentasi), supaya durasinya terbaca di semua pemutar */
+  function buildMp4(samples, avcC, width, height, fps) {
+    const u16 = v => [(v >> 8) & 255, v & 255];
+    const u32 = v => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+    const str = t => Array.from(t, c => c.charCodeAt(0));
+    const zero = n => new Array(n).fill(0);
+    const box = (type, ...parts) => {
+      const body = parts.flatMap(p => Array.from(p));
+      return u32(body.length + 8).concat(str(type), body);
+    };
+    const full = (type, flags, ...parts) => box(type, u32(flags), ...parts);
+    const matrix = [...u32(0x10000), ...zero(12), ...u32(0x10000), ...zero(12), ...u32(0x40000000)];
+    const n = samples.length, dur = Math.round(n * 1000 / fps), scale = fps * 1000;
+    const keys = samples.map((c, i) => c.key ? i + 1 : 0).filter(Boolean);
+
+    const ftyp = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41'));
+    const moov = offset => box('moov',
+      full('mvhd', 0, u32(0), u32(0), u32(1000), u32(dur), u32(0x10000), u16(0x100), zero(10), matrix, zero(24), u32(2)),
+      box('trak',
+        full('tkhd', 3, u32(0), u32(0), u32(1), u32(0), u32(dur), zero(16), matrix, u32(width * 65536), u32(height * 65536)),
+        box('mdia',
+          full('mdhd', 0, u32(0), u32(0), u32(scale), u32(n * 1000), u16(0x55c4), u16(0)),
+          full('hdlr', 0, u32(0), str('vide'), zero(12), str('Video'), [0]),
+          box('minf',
+            full('vmhd', 1, zero(8)),
+            box('dinf', full('dref', 0, u32(1), full('url ', 1))),
+            box('stbl',
+              full('stsd', 0, u32(1), box('avc1', zero(6), u16(1), zero(16), u16(width), u16(height),
+                u32(0x480000), u32(0x480000), u32(0), u16(1), zero(32), u16(24), u16(0xffff), box('avcC', avcC))),
+              full('stts', 0, u32(1), u32(n), u32(1000)),
+              full('stss', 0, u32(keys.length), keys.flatMap(u32)),
+              full('stsc', 0, u32(1), u32(1), u32(n), u32(1)),
+              full('stsz', 0, u32(0), u32(n), samples.flatMap(c => u32(c.data.length))),
+              full('stco', 0, u32(1), u32(offset)))))));
+
+    const offset = ftyp.length + moov(0).length + 8;
+    const size = samples.reduce((a, c) => a + c.data.length, 8);
+    return new Blob([new Uint8Array(ftyp), new Uint8Array(moov(offset)),
+    new Uint8Array([...u32(size), ...str('mdat')]), ...samples.map(c => c.data)], { type: 'video/mp4' });
+  }
+
+  // render frame demi frame (tidak tergantung kecepatan perangkat)
+  async function encodeMp4(out, total, frame, progress) {
+    if (!window.VideoEncoder) return null;
+    const fps = 60;
+    const config = { codec: 'avc1.64002a', width: 1920, height: 1080, bitrate: 12000000, framerate: fps, avc: { format: 'avc' } };
+    if (!(await VideoEncoder.isConfigSupported(config)).supported) return null;
+
+    const samples = [];
+    let avcC = null, failed = null;
+    const encoder = new VideoEncoder({
+      output(chunk, meta) {
+        if (meta?.decoderConfig?.description) {
+          const d = meta.decoderConfig.description;
+          avcC = new Uint8Array(ArrayBuffer.isView(d) ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0));
+        }
+        const data = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(data);
+        samples.push({ data, key: chunk.type === 'key' });
+      },
+      error(e) { failed = e; }
+    });
+    encoder.configure(config);
+
+    const count = Math.round(total * fps);
+    for (let i = 0; i < count && !cancelRec && !failed; i++) {
+      frame(i / fps);
+      const vf = new VideoFrame(out, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      encoder.encode(vf, { keyFrame: i % fps === 0 });
+      vf.close();
+      if (i % 4 === 0) {
+        progress(i / count);
+        do { await new Promise(r => setTimeout(r, 0)); } while (encoder.encodeQueueSize > 8 && !failed);
+      }
+    }
+    if (failed) return null;
+    await encoder.flush();
+    encoder.close();
+    return avcC ? buildMp4(samples, avcC, 1920, 1080, fps) : null;
+  }
+
   async function exportVideo() {
     if (recording || !src.length) return;
     const label = modalEl.querySelector('#fbVideoLabel');
     const mime = window.MediaRecorder && ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
       .find(t => MediaRecorder.isTypeSupported(t));
-    if (!mime) { label.textContent = 'browser tidak mendukung'; return; }
+    if (!mime && !window.VideoEncoder) { label.textContent = 'browser tidak mendukung'; return; }
 
     stopAutoPlay();
     cancelAnimationFrame(raf); raf = 0; drag = null;
@@ -511,28 +592,36 @@
     bake();
     frame(0);
 
-    const stream = out.captureStream(60);
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
-    const chunks = [];
-    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    const stopped = new Promise(r => { rec.onstop = r; });
-    rec.start(500);
+    const progress = p => { label.textContent = 'merekam ' + Math.round(p * 100) + '%'; };
+    let blob = null;
+    try { blob = await encodeMp4(out, total, frame, progress); } catch (e) { blob = null; }
+    if (!blob && !cancelRec) {
+      // cadangan untuk browser tanpa encoder H.264
+      const stream = out.captureStream(60);
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
+      const chunks = [];
+      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      const stopped = new Promise(r => { rec.onstop = r; });
+      rec.start();
 
-    await new Promise(done => {
-      let start = 0;
-      requestAnimationFrame(function step(now) {
-        if (!start) start = now;
-        const t = (now - start) / 1000;
-        if (cancelRec || t >= total) return done();
-        frame(t);
-        label.textContent = 'merekam ' + Math.round(t / total * 100) + '%';
-        requestAnimationFrame(step);
+      await new Promise(done => {
+        let start = 0;
+        requestAnimationFrame(function step(now) {
+          if (!start) start = now;
+          const t = (now - start) / 1000;
+          if (cancelRec || t >= total) return done();
+          frame(t);
+          progress(t / total);
+          requestAnimationFrame(step);
+        });
       });
-    });
 
-    rec.stop();
-    await stopped;
-    stream.getTracks().forEach(t => t.stop());
+      rec.stop();
+      await stopped;
+      stream.getTracks().forEach(t => t.stop());
+
+      blob = new Blob(chunks, { type: mime.split(';')[0] });
+    }
 
     ({ g, W, H, PW, PH, dpr } = screen);
     pos = target = screen.pos; vel = 0;
@@ -541,9 +630,9 @@
     resize();
 
     if (cancelRec) return;
-    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+    const ext = blob.type === 'video/mp4' ? 'mp4' : 'webm';
     try {
-      await saveVideo(new Blob(chunks, { type: mime.split(';')[0] }), 'flipbook-zine.' + ext);
+      await saveVideo(blob, 'flipbook-zine.' + ext);
     } catch (e) {
       label.textContent = 'gagal menyimpan';
     }
