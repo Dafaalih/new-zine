@@ -158,6 +158,12 @@
         const sw = fw * scaleX;
         const sh = fh * scaleY;
 
+        // baris atas lembar cetak posisinya terbalik (karena dilipat), tegakkan di flipbook
+        if (item.row === 0) {
+          ctx.translate(fw, fh);
+          ctx.rotate(Math.PI);
+        }
+
         // Draw page slice with accurate pixel coordinates
         ctx.drawImage(renderedSheet, sx, sy, sw, sh, 0, 0, fw, fh);
 
@@ -317,12 +323,16 @@
 
   /* Pre-render tiap halaman sesuai ukuran layar supaya tajam dan ringan */
   function bake() {
-    pages = src.map(img => {
+    pages = src.map((img, n) => {
       const c = document.createElement('canvas');
       c.width = Math.round(PW * dpr); c.height = Math.round(PH * dpr);
       const s = Math.max(c.width / img.width, c.height / img.height);
       const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
       x.drawImage(img, (c.width - img.width * s) / 2, (c.height - img.height * s) / 2, img.width * s, img.height * s);
+      const spine = n % 2 ? c.width : 0, end = n % 2 ? c.width * .88 : c.width * .12;
+      const sh = x.createLinearGradient(spine, 0, end, 0);
+      sh.addColorStop(0, 'rgba(0,0,0,.22)'); sh.addColorStop(.3, 'rgba(0,0,0,.07)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = sh; x.fillRect(Math.min(spine, end), 0, c.width * .12, c.height);
       return c;
     });
   }
@@ -333,18 +343,12 @@
     W = cv.clientWidth; H = cv.clientHeight;
     if (!W || !H || !src.length) return;
     cv.width = W * dpr; cv.height = H * dpr;
-    PW = Math.max(40, Math.min((W - (W > 700 ? 160 : 24)) / 2, (H - 48) / RATIO)); PH = PW * RATIO;
+    PW = Math.max(40, Math.min((W - (W > 700 ? 160 : 24)) / 2, (H - 16) / 1.2 / RATIO)); PH = PW * RATIO;
     bake(); draw();
   }
 
-  /* Bayangan lipatan tengah */
-  function page(img, x, y, side) {
-    if (!img) return;
-    g.drawImage(img, x, y, PW, PH);
-    const spine = side < 0 ? x + PW : x, end = spine + side * PW * .12;
-    const s = g.createLinearGradient(spine, 0, end, 0);
-    s.addColorStop(0, 'rgba(0,0,0,.28)'); s.addColorStop(.3, 'rgba(0,0,0,.08)'); s.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = s; g.fillRect(Math.min(spine, end), y, PW * .12, PH);
+  function page(img, x, y) {
+    if (img) g.drawImage(img, x, y, PW, PH);
   }
 
   function draw() {
@@ -359,11 +363,11 @@
     if (L) g.fillRect(cx - PW, y, PW, PH);
     if (R) g.fillRect(cx, y, PW, PH);
     g.restore();
-    page(L, cx - PW, y, -1); page(R, cx, y, 1);
+    page(L, cx - PW, y); page(R, cx, y);
     if (t <= 0) return;
 
     // lembaran yang sedang dibalik
-    const theta = t * Math.PI, ds = PW / STRIPS, D = PW * (is3DAngled ? 4 : 40), list = [];
+    const theta = t * Math.PI, ds = PW / STRIPS, D = PW * (is3DAngled ? 7 : 40), list = [];
     let x = 0, z = 0;
     for (let i = 0; i < STRIPS; i++) {
       const a = theta - CURL * Math.sin(theta) * ((i + .5) / STRIPS) ** 1.3;
@@ -381,7 +385,7 @@
       const u = front ? s.i / STRIPS : 1 - (s.i + 1) / STRIPS;
       if (img) g.drawImage(img, u * img.width, 0, img.width / STRIPS, img.height, left, top, w, h);
       else { g.fillStyle = '#ddd'; g.fillRect(left, top, w, h); }
-      g.fillStyle = `rgba(0,0,0,${(1 - Math.abs(Math.cos(s.a))) * .32})`;
+      g.fillStyle = `rgba(0,0,0,${Math.sin(s.a) ** 2 * .18})`;
       g.fillRect(left, top, w, h);
     }
   }
@@ -578,7 +582,7 @@
       pos = Math.min(k + 0.5 - Math.cos(Math.PI * u) / 2, n);
       const keep = { g, W, H, PW, PH, dpr };
       g = octx; W = 1920; H = 1080; dpr = 1;
-      PW = Math.min(820, 900 / RATIO); PH = PW * RATIO;
+      PW = Math.min(820, 870 / RATIO); PH = PW * RATIO;
       draw();
       octx.globalCompositeOperation = 'destination-over';
       octx.fillStyle = '#0e0f12';
@@ -588,7 +592,7 @@
     }
 
     // halaman dirender ulang pada ukuran video supaya tajam
-    PW = Math.min(820, 900 / RATIO); PH = PW * RATIO; dpr = 1;
+    PW = Math.min(820, 870 / RATIO); PH = PW * RATIO; dpr = 1;
     bake();
     frame(0);
 
