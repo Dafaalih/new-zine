@@ -1,4 +1,4 @@
-(function () {
+(function() {
   'use strict';
 
   /* ============================================================
@@ -266,13 +266,13 @@
               <span class="fb-icon-wrap" id="fbAutoIcon">${ICONS.play}</span>
               <span class="fb-tool-label">auto</span>
             </button>
+            <button type="button" class="fb-tool-btn" id="fbPhotoBtn" title="Simpan tampilan buku sebagai foto" aria-haspopup="true" aria-expanded="false">
+              <span class="fb-icon-wrap">${ICONS.export}</span>
+              <span class="fb-tool-label">save photos</span>
+            </button>
             <button type="button" class="fb-tool-btn" id="fbVideoBtn" title="Simpan preview 3D sebagai video">
               <span class="fb-icon-wrap">${ICONS.export}</span>
               <span class="fb-tool-label" id="fbVideoLabel">export video</span>
-            </button>
-            <button type="button" class="fb-tool-btn primary" id="fbExportShortcut" title="Open print & export options">
-              <span class="fb-icon-wrap">${ICONS.export}</span>
-              <span>export pdf</span>
             </button>
             <button type="button" class="fb-close-btn" id="fbCloseBtn" aria-label="Close flipbook">
               ${ICONS.close}
@@ -285,6 +285,7 @@
           <!-- Ambient Studio Lighting -->
           <div class="fb-ambient-glow" aria-hidden="true"></div>
 
+          <div class="fb-photo-menu" id="fbPhotoMenu" hidden></div>
           <canvas class="fb-canvas" id="fbCanvas" aria-label="Halaman zine"></canvas>
 
           <!-- Side Floating Nav Arrows -->
@@ -321,74 +322,74 @@
   const leaves = () => totalSpreads - 1;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  /* Pre-render tiap halaman sesuai ukuran layar supaya tajam dan ringan */
-  function bake() {
-    pages = src.map((img, n) => {
-      const c = document.createElement('canvas');
-      c.width = Math.round(PW * dpr); c.height = Math.round(PH * dpr);
-      const s = Math.max(c.width / img.width, c.height / img.height);
-      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
-      x.drawImage(img, (c.width - img.width * s) / 2, (c.height - img.height * s) / 2, img.width * s, img.height * s);
-      const spine = n % 2 ? c.width : 0, end = n % 2 ? c.width * .88 : c.width * .12;
-      const sh = x.createLinearGradient(spine, 0, end, 0);
-      sh.addColorStop(0, 'rgba(0,0,0,.22)'); sh.addColorStop(.3, 'rgba(0,0,0,.07)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-      x.fillStyle = sh; x.fillRect(Math.min(spine, end), 0, c.width * .12, c.height);
-      return c;
-    });
+/* Pre-render tiap halaman sesuai ukuran layar supaya tajam dan ringan */
+function bake(){
+  pages = src.map((img, n) => {
+    const c = document.createElement('canvas');
+    c.width = Math.round(PW*dpr); c.height = Math.round(PH*dpr);
+    const s = Math.max(c.width/img.width, c.height/img.height);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    x.drawImage(img, (c.width-img.width*s)/2, (c.height-img.height*s)/2, img.width*s, img.height*s);
+    const spine = n % 2 ? c.width : 0, end = n % 2 ? c.width*.88 : c.width*.12;
+    const sh = x.createLinearGradient(spine,0,end,0);
+    sh.addColorStop(0,'rgba(0,0,0,.22)'); sh.addColorStop(.3,'rgba(0,0,0,.07)'); sh.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle = sh; x.fillRect(Math.min(spine,end), 0, c.width*.12, c.height);
+    return c;
+  });
+}
+
+function resize(){
+  if(recording) return;
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  if(!W || !H || !src.length) return;
+  cv.width = W*dpr; cv.height = H*dpr;
+  PW = Math.max(40, Math.min((W - (W > 700 ? 160 : 24))/2, (H-16)/1.2/RATIO)); PH = PW*RATIO;
+  bake(); draw();
+}
+
+function page(img, x, y){
+  if(img) g.drawImage(img, x, y, PW, PH);
+}
+
+function draw(){
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const n = leaves(), k = clamp(Math.floor(pos), 0, n-1), t = clamp(pos-k, 0, 1);
+  // buku tertutup digeser ke tengah
+  const shift = pos < 1 ? -(1-pos)*PW/2 : pos > n-1 ? (pos-n+1)*PW/2 : 0;
+  const cx = W/2 + shift, y = (H-PH)/2;
+  const L = pages[2*k-1], R = t > 0 ? pages[2*k+2] : pages[2*k];
+
+  g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.fillStyle = '#111';
+  if(L) g.fillRect(cx-PW, y, PW, PH);
+  if(R) g.fillRect(cx, y, PW, PH);
+  g.restore();
+  page(L, cx-PW, y); page(R, cx, y);
+  if(t <= 0) return;
+
+  // lembaran yang sedang dibalik
+  const theta = t*Math.PI, ds = PW/STRIPS, D = PW*(is3DAngled ? 7 : 40), list = [];
+  let x = 0, z = 0;
+  for(let i=0;i<STRIPS;i++){
+    const a = theta - CURL*Math.sin(theta)*((i+.5)/STRIPS)**1.3;
+    const x1 = x + Math.cos(a)*ds, z1 = z + Math.sin(a)*ds;
+    const p0 = D/(D-z), p1 = D/(D-z1);
+    list.push({i, a, z:(z+z1)/2, p:(p0+p1)/2, l:cx+x*p0, r:cx+x1*p1});
+    x = x1; z = z1;
   }
-
-  function resize() {
-    if (recording) return;
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    W = cv.clientWidth; H = cv.clientHeight;
-    if (!W || !H || !src.length) return;
-    cv.width = W * dpr; cv.height = H * dpr;
-    PW = Math.max(40, Math.min((W - (W > 700 ? 160 : 24)) / 2, (H - 16) / 1.2 / RATIO)); PH = PW * RATIO;
-    bake(); draw();
+  list.sort((a,b) => a.z-b.z);
+  for(const s of list){
+    const front = s.r >= s.l, img = front ? pages[2*k] : pages[2*k+1];
+    const snap = v => Math.round(v*dpr)/dpr;
+    const left = Math.floor(Math.min(s.l,s.r)*dpr)/dpr, w = Math.ceil(Math.max(s.l,s.r)*dpr)/dpr - left;
+    const top = snap(H/2-PH*s.p/2), h = snap(PH*s.p);
+    const u = front ? s.i/STRIPS : 1-(s.i+1)/STRIPS;
+    if(img) g.drawImage(img, u*img.width, 0, img.width/STRIPS, img.height, left, top, w, h);
+    else { g.fillStyle = '#ddd'; g.fillRect(left, top, w, h); }
+    g.fillStyle = `rgba(0,0,0,${Math.sin(s.a)**2*.18})`;
+    g.fillRect(left, top, w, h);
   }
-
-  function page(img, x, y) {
-    if (img) g.drawImage(img, x, y, PW, PH);
-  }
-
-  function draw() {
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    const n = leaves(), k = clamp(Math.floor(pos), 0, n - 1), t = clamp(pos - k, 0, 1);
-    // buku tertutup digeser ke tengah
-    const shift = pos < 1 ? -(1 - pos) * PW / 2 : pos > n - 1 ? (pos - n + 1) * PW / 2 : 0;
-    const cx = W / 2 + shift, y = (H - PH) / 2;
-    const L = pages[2 * k - 1], R = t > 0 ? pages[2 * k + 2] : pages[2 * k];
-
-    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.fillStyle = '#111';
-    if (L) g.fillRect(cx - PW, y, PW, PH);
-    if (R) g.fillRect(cx, y, PW, PH);
-    g.restore();
-    page(L, cx - PW, y); page(R, cx, y);
-    if (t <= 0) return;
-
-    // lembaran yang sedang dibalik
-    const theta = t * Math.PI, ds = PW / STRIPS, D = PW * (is3DAngled ? 7 : 40), list = [];
-    let x = 0, z = 0;
-    for (let i = 0; i < STRIPS; i++) {
-      const a = theta - CURL * Math.sin(theta) * ((i + .5) / STRIPS) ** 1.3;
-      const x1 = x + Math.cos(a) * ds, z1 = z + Math.sin(a) * ds;
-      const p0 = D / (D - z), p1 = D / (D - z1);
-      list.push({ i, a, z: (z + z1) / 2, p: (p0 + p1) / 2, l: cx + x * p0, r: cx + x1 * p1 });
-      x = x1; z = z1;
-    }
-    list.sort((a, b) => a.z - b.z);
-    for (const s of list) {
-      const front = s.r >= s.l, img = front ? pages[2 * k] : pages[2 * k + 1];
-      const snap = v => Math.round(v * dpr) / dpr;
-      const left = Math.floor(Math.min(s.l, s.r) * dpr) / dpr, w = Math.ceil(Math.max(s.l, s.r) * dpr) / dpr - left;
-      const top = snap(H / 2 - PH * s.p / 2), h = snap(PH * s.p);
-      const u = front ? s.i / STRIPS : 1 - (s.i + 1) / STRIPS;
-      if (img) g.drawImage(img, u * img.width, 0, img.width / STRIPS, img.height, left, top, w, h);
-      else { g.fillStyle = '#ddd'; g.fillRect(left, top, w, h); }
-      g.fillStyle = `rgba(0,0,0,${Math.sin(s.a) ** 2 * .18})`;
-      g.fillRect(left, top, w, h);
-    }
-  }
+}
 
   function go(to) {
     if (recording) return;
@@ -400,45 +401,45 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { pos = to; vel = 0; return draw(); }
     run();
   }
-  function run() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
-  function tick(now) {
-    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
-    vel += (SPEED * (target - pos) - 2 * Math.sqrt(SPEED) * vel) * dt;   // pegas tanpa pantulan
-    vel = clamp(vel, -3.5, 3.5);
-    pos = clamp(pos + vel * dt, 0, leaves());
-    if (Math.abs(target - pos) < .002 && Math.abs(vel) < .02) { pos = target; vel = 0; raf = 0; }
-    else raf = requestAnimationFrame(tick);
-    draw();
-  }
+function run(){ if(!raf){ last = performance.now(); raf = requestAnimationFrame(tick); } }
+function tick(now){
+  const dt = Math.min((now-last)/1000, 1/30); last = now;
+  vel += (SPEED*(target-pos) - 2*Math.sqrt(SPEED)*vel)*dt;   // pegas tanpa pantulan
+  vel = clamp(vel, -3.5, 3.5);
+  pos = clamp(pos + vel*dt, 0, leaves());
+  if(Math.abs(target-pos) < .002 && Math.abs(vel) < .02){ pos = target; vel = 0; raf = 0; }
+  else raf = requestAnimationFrame(tick);
+  draw();
+}
 
   function initBook() {
     cv = modalEl.querySelector('#fbCanvas');
     g = cv.getContext('2d');
-    cv.onpointerdown = e => {
-      if (recording) return;
-      cv.setPointerCapture(e.pointerId); cancelAnimationFrame(raf); raf = 0; vel = 0;
-      drag = { x: e.clientX, start: pos, moved: false, v: 0, px: pos, t: e.timeStamp };
-    };
-    cv.onpointermove = e => {
-      if (!drag) return;
-      const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) drag.moved = true;
-      if (!drag.moved) return;
-      const base = Math.round(drag.start);
-      pos = clamp(drag.start - dx / (PW * 1.6), Math.max(0, base - 1), Math.min(leaves(), base + 1));
-      drag.v = (pos - drag.px) / Math.max(1, e.timeStamp - drag.t) * 1000; drag.px = pos; drag.t = e.timeStamp;
-      draw();
-    };
-    cv.onpointerup = e => {
-      if (!drag) return;
-      const d = drag; drag = null;
-      if (!d.moved) {
-        const right = e.clientX - cv.getBoundingClientRect().left > W / 2 || target === 0;
-        return go(Math.round(d.start) + (right && target < leaves() ? 1 : -1));
-      }
-      vel = clamp(d.v, -3.5, 3.5);
-      go(Math.round(pos + clamp(d.v * .2, -.5, .5))); run();
-    };
-    cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
+cv.onpointerdown = e => {
+  if (recording) return;
+  cv.setPointerCapture(e.pointerId); cancelAnimationFrame(raf); raf = 0; vel = 0;
+  drag = {x:e.clientX, start:pos, moved:false, v:0, px:pos, t:e.timeStamp};
+};
+cv.onpointermove = e => {
+  if(!drag) return;
+  const dx = e.clientX-drag.x; if(Math.abs(dx) > 5) drag.moved = true;
+  if(!drag.moved) return;
+  const base = Math.round(drag.start);
+  pos = clamp(drag.start - dx/(PW*1.6), Math.max(0,base-1), Math.min(leaves(),base+1));
+  drag.v = (pos-drag.px)/Math.max(1, e.timeStamp-drag.t)*1000; drag.px = pos; drag.t = e.timeStamp;
+  draw();
+};
+cv.onpointerup = e => {
+  if(!drag) return;
+  const d = drag; drag = null;
+  if(!d.moved){
+    const right = e.clientX - cv.getBoundingClientRect().left > W/2 || target === 0;
+    return go(Math.round(d.start) + (right && target < leaves() ? 1 : -1));
+  }
+  vel = clamp(d.v, -3.5, 3.5);
+  go(Math.round(pos + clamp(d.v*.2, -.5, .5))); run();
+};
+cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
 
     new ResizeObserver(resize).observe(cv);
   }
@@ -515,7 +516,7 @@
     const offset = ftyp.length + moov(0).length + 8;
     const size = samples.reduce((a, c) => a + c.data.length, 8);
     return new Blob([new Uint8Array(ftyp), new Uint8Array(moov(offset)),
-    new Uint8Array([...u32(size), ...str('mdat')]), ...samples.map(c => c.data)], { type: 'video/mp4' });
+      new Uint8Array([...u32(size), ...str('mdat')]), ...samples.map(c => c.data)], { type: 'video/mp4' });
   }
 
   // render frame demi frame (tidak tergantung kecepatan perangkat)
@@ -601,28 +602,28 @@
     try { blob = await encodeMp4(out, total, frame, progress); } catch (e) { blob = null; }
     if (!blob && !cancelRec) {
       // cadangan untuk browser tanpa encoder H.264
-      const stream = out.captureStream(60);
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
-      const chunks = [];
-      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-      const stopped = new Promise(r => { rec.onstop = r; });
-      rec.start();
+    const stream = out.captureStream(60);
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+    rec.start();
 
-      await new Promise(done => {
-        let start = 0;
-        requestAnimationFrame(function step(now) {
-          if (!start) start = now;
-          const t = (now - start) / 1000;
-          if (cancelRec || t >= total) return done();
-          frame(t);
-          progress(t / total);
-          requestAnimationFrame(step);
-        });
+    await new Promise(done => {
+      let start = 0;
+      requestAnimationFrame(function step(now) {
+        if (!start) start = now;
+        const t = (now - start) / 1000;
+        if (cancelRec || t >= total) return done();
+        frame(t);
+        progress(t / total);
+        requestAnimationFrame(step);
       });
+    });
 
-      rec.stop();
-      await stopped;
-      stream.getTracks().forEach(t => t.stop());
+    rec.stop();
+    await stopped;
+    stream.getTracks().forEach(t => t.stop());
 
       blob = new Blob(chunks, { type: mime.split(';')[0] });
     }
@@ -640,6 +641,102 @@
     } catch (e) {
       label.textContent = 'gagal menyimpan';
     }
+  }
+
+  /* ============================================================
+     SAVE FOTO PER HALAMAN (JPG), atau semuanya dalam satu ZIP
+     ============================================================ */
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc32 = d => { let c = 0xffffffff; for (const b of d) c = crcTable[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+
+  function makeZip(files) {   // ZIP tanpa kompresi (JPG memang sudah terkompres)
+    const enc = new TextEncoder(), parts = [], central = [];
+    const u16 = v => [v & 255, (v >> 8) & 255];
+    const u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    let offset = 0;
+    for (const f of files) {
+      const name = enc.encode(f.name), crc = crc32(f.data), len = f.data.length;
+      const head = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+        ...u32(crc), ...u32(len), ...u32(len), ...u16(name.length), ...u16(0), ...name]);
+      central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+        ...u32(crc), ...u32(len), ...u32(len), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset), ...name]));
+      parts.push(head, f.data);
+      offset += head.length + len;
+    }
+    const size = central.reduce((a, c) => a + c.length, 0);
+    const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(size), ...u32(offset), ...u16(0)]);
+    return new Blob([...parts, ...central, end], { type: 'application/zip' });
+  }
+
+  const spreadLabel = k => k === 0 ? 'Cover' : k === leaves() ? 'Back' : 'p. ' + 2 * k + '\u2013' + (2 * k + 1) + (k === 2 ? ' (Centerfold)' : '');
+  const spreadFile = k => String(k + 1).padStart(2, '0') + '-' + (k === 0 ? 'cover' : k === leaves() ? 'back' : 'p' + 2 * k + '-' + (2 * k + 1)) + '.jpg';
+
+  // gambar satu tampilan buku (persis seperti di preview) pada resolusi tinggi
+  function renderSpread(k) {
+    const out = document.createElement('canvas');
+    out.width = 3000; out.height = 2000;
+    const octx = out.getContext('2d');
+    const keep = { g, W, H, PW, PH, dpr, pos, vel };
+    g = octx; W = 3000; H = 2000; dpr = 1;
+    PH = 1400; PW = PH / RATIO;
+    if (PW > 1100) { PW = 1100; PH = PW * RATIO; }
+    bake();
+    pos = k; vel = 0;
+    draw();
+    octx.globalCompositeOperation = 'destination-over';
+    octx.fillStyle = '#0e0f12';
+    octx.fillRect(0, 0, W, H);
+    ({ g, W, H, PW, PH, dpr, pos, vel } = keep);
+    bake();
+    draw();
+    return new Promise(res => out.toBlob(res, 'image/jpeg', 0.95));
+  }
+
+  async function savePhotos(which) {
+    const label = modalEl.querySelector('#fbPhotoBtn .fb-tool-label');
+    if (recording || !src.length) return;
+    cancelAnimationFrame(raf); raf = 0; drag = null;
+    try {
+      if (which === 'all') {
+        const files = [];
+        for (let k = 0; k <= leaves(); k++) {
+          const blob = await renderSpread(k);
+          files.push({ name: spreadFile(k), data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        await saveVideo(makeZip(files), 'flipbook-zine-spreads.zip');
+      } else {
+        await saveVideo(await renderSpread(which), spreadFile(which));
+      }
+    } catch (e) {
+      label.textContent = 'gagal menyimpan';
+      setTimeout(() => { label.textContent = 'save photos'; }, 2500);
+    }
+    if (Math.abs(target - pos) > 0.002) run();
+  }
+
+  function initPhotoMenu() {
+    const btn = modalEl.querySelector('#fbPhotoBtn'), menu = modalEl.querySelector('#fbPhotoMenu');
+    const hide = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!menu.hidden) return hide();
+      menu.innerHTML = Array.from({ length: leaves() + 1 }, (_, k) =>
+        '<button type="button" class="fb-tool-btn" data-page="' + k + '"><span class="fb-tool-label">' + spreadLabel(k) + '</span></button>').join('') +
+        '<button type="button" class="fb-tool-btn primary fb-photo-all" data-page="all"><span class="fb-tool-label">all (.zip)</span></button>';
+      menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    });
+    menu.addEventListener('click', e => {
+      const b = e.target.closest('[data-page]');
+      if (!b) return;
+      savePhotos(b.dataset.page === 'all' ? 'all' : +b.dataset.page);
+      hide();
+    });
+    modalEl.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) hide(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
   }
 
   /* ============================================================
@@ -768,7 +865,6 @@
     const soundToggle = document.querySelector('#fbSoundToggle');
     const viewToggle = document.querySelector('#fbViewToggle');
     const autoToggle = document.querySelector('#fbAutoToggle');
-    const exportBtn = document.querySelector('#fbExportShortcut');
     const pageRightWrap = document.querySelector('#fbPageRightWrap');
     const pageLeftWrap = document.querySelector('#fbPageLeftWrap');
 
@@ -791,16 +887,9 @@
     }
 
     modalEl.querySelector('#fbVideoBtn').addEventListener('click', exportVideo);
+    initPhotoMenu();
     if (autoToggle) autoToggle.addEventListener('click', toggleAutoPlay);
 
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => {
-        closeFlipbook();
-        if (window.ZineExport?.openDialog) {
-          window.ZineExport.openDialog();
-        }
-      });
-    }
 
     // Keyboard support
     window.addEventListener('keydown', e => {
@@ -1288,6 +1377,10 @@
         opacity: 0.28;
       }
 
+      .fb-photo-menu { position: absolute; top: 8px; right: 16px; z-index: 30; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; width: min(340px, calc(100% - 32px)); background: rgba(18, 19, 22, .96); border: 1px solid rgba(255, 255, 255, .12); border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
+      .fb-photo-menu[hidden] { display: none; }
+      .fb-photo-menu .fb-tool-btn { justify-content: center; width: 100%; }
+      .fb-photo-menu .fb-photo-all { grid-column: 1 / -1; }
       .fb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
       .fb-canvas:active { cursor: grabbing; }
 
