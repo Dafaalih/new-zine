@@ -318,6 +318,7 @@
      ============================================================ */
   const CURL = 1.15, SPEED = 62, STRIPS = 64;
   let cv, g, src = [], pages = [], W, H, PW, PH, dpr, RATIO = 1.414;
+  let flat = false;
   let pos = 0, vel = 0, target = 0, drag = null, last = 0, raf = 0;
   const leaves = () => totalSpreads - 1;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -360,10 +361,12 @@ function draw(){
   const cx = W/2 + shift, y = (H-PH)/2;
   const L = pages[2*k-1], R = t > 0 ? pages[2*k+2] : pages[2*k];
 
-  g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.fillStyle = '#111';
-  if(L) g.fillRect(cx-PW, y, PW, PH);
-  if(R) g.fillRect(cx, y, PW, PH);
-  g.restore();
+  if(!flat){
+    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.fillStyle = '#111';
+    if(L) g.fillRect(cx-PW, y, PW, PH);
+    if(R) g.fillRect(cx, y, PW, PH);
+    g.restore();
+  }
   page(L, cx-PW, y); page(R, cx, y);
   if(t <= 0) return;
 
@@ -696,6 +699,41 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
     return new Promise(res => out.toBlob(res, 'image/jpeg', 0.95));
   }
 
+  // satu gambar berisi semua tampilan buku (cover, tiap spread, back) berdampingan
+  function renderFull() {
+    const keep = { g, W, H, PW, PH, dpr, pos, vel };
+    const n = leaves(), cols = 2, rows = Math.ceil(n / cols), gap = 32, pad = 120;
+    PH = 1000; PW = PH / RATIO;
+    const tw = Math.round(PW * 2), th = PH;
+    const out = document.createElement('canvas');
+    out.width = cols * tw + (cols - 1) * gap + pad * 2;
+    const gridH = rows * th + (rows - 1) * gap;
+    out.height = Math.max(gridH + pad * 2, Math.round(out.width * 1.25));   // minimal rasio 4:5
+    const top = Math.round((out.height - gridH) / 2);                        // ruang kosong atas = bawah
+    const octx = out.getContext('2d');
+    octx.fillStyle = '#0b0b0d'; octx.fillRect(0, 0, out.width, out.height);
+
+    const tile = document.createElement('canvas');
+    tile.width = tw; tile.height = th;
+    g = tile.getContext('2d'); W = tw; H = th; dpr = 1; vel = 0; flat = true;
+    bake();
+    for (let k = 0; k < n; k++) {
+      if (k === 0) {
+        // cover belakang + depan jadi satu tampilan (back di kiri, front di kanan)
+        g.clearRect(0, 0, tw, th);
+        g.drawImage(pages[pages.length - 1], 0, 0, PW, PH);
+        g.drawImage(pages[0], PW, 0, PW, PH);
+      } else { pos = k; draw(); }
+      const r = Math.floor(k / cols), inRow = Math.min(cols, n - r * cols);
+      const x0 = pad + (cols - inRow) * (tw + gap) / 2;      // baris terakhir ditengahkan
+      octx.drawImage(tile, Math.round(x0 + (k % cols) * (tw + gap)), top + r * (th + gap));
+    }
+    flat = false;
+    ({ g, W, H, PW, PH, dpr, pos, vel } = keep);
+    bake(); draw();
+    return new Promise(res => out.toBlob(res, 'image/jpeg', 0.92));
+  }
+
   async function savePhotos(which) {
     const label = modalEl.querySelector('#fbPhotoBtn .fb-tool-label');
     if (recording || !src.length) return;
@@ -707,7 +745,10 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
           const blob = await renderSpread(k);
           files.push({ name: spreadFile(k), data: new Uint8Array(await blob.arrayBuffer()) });
         }
+        files.push({ name: String(leaves() + 2).padStart(2, '0') + '-full-overview.jpg', data: new Uint8Array(await (await renderFull()).arrayBuffer()) });
         await saveVideo(makeZip(files), 'flipbook-zine-spreads.zip');
+      } else if (which === 'full') {
+        await saveVideo(await renderFull(), 'flipbook-zine-full.jpg');
       } else {
         await saveVideo(await renderSpread(which), spreadFile(which));
       }
@@ -726,13 +767,14 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
       if (!menu.hidden) return hide();
       menu.innerHTML = Array.from({ length: leaves() + 1 }, (_, k) =>
         '<button type="button" class="fb-tool-btn" data-page="' + k + '"><span class="fb-tool-label">' + spreadLabel(k) + '</span></button>').join('') +
+        '<button type="button" class="fb-tool-btn fb-photo-all" data-page="full"><span class="fb-tool-label">full overview (semua tampilan)</span></button>' +
         '<button type="button" class="fb-tool-btn primary fb-photo-all" data-page="all"><span class="fb-tool-label">all (.zip)</span></button>';
       menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
     });
     menu.addEventListener('click', e => {
       const b = e.target.closest('[data-page]');
       if (!b) return;
-      savePhotos(b.dataset.page === 'all' ? 'all' : +b.dataset.page);
+      savePhotos(['all', 'full'].includes(b.dataset.page) ? b.dataset.page : +b.dataset.page);
       hide();
     });
     modalEl.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) hide(); });
