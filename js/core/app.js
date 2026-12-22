@@ -1147,8 +1147,11 @@ function openGuideColorDrawer() {
     { c: '#ff0000', label: 'Classic Red' },
     { c: '#000000', label: 'Black (Best for Light/White)' },
   ];
-  const swatches = colors.map(s =>
-    `<button type="button" class="tp-guide-color-swatch ${guideColor.toLowerCase() === s.c.toLowerCase() ? 'active' : ''}" data-action="set-guide-color" data-value="${s.c}" title="${s.label}" style="background:${s.c};"></button>`
+  const cur = guideColor.toLowerCase();
+  let quick = ['#ffffff', '#ffff00', '#00ffff', '#ff0000', '#000000'];
+  if (!quick.includes(cur)) quick = [cur, ...quick].slice(0, 5);
+  const swatches = quick.map(c =>
+    `<button type="button" class="canva-swatch ${c === cur ? 'active' : ''}" data-action="set-guide-color" data-value="${c}" title="${c}" aria-label="${c}" style="background:${c};"></button>`
   ).join('');
   openDrawer(`
     <div class="tp-modern-header">
@@ -1163,17 +1166,15 @@ function openGuideColorDrawer() {
         </button>
       </div>
     </div>
-    <div class="tp-card-box">
-      <span class="tp-card-tag">Guide Color Preset</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    <div class="tp-card-box tp-color-card canva-color-section">
+      <div class="tp-card-header-row"><span class="tp-card-label">Guide Color</span></div>
+      <div class="canva-quick-row" style="margin-top:6px;">
+        <label class="canva-add-color-btn" title="Custom color" aria-label="custom color">
+          <div class="canva-add-inner"><svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="18"/><line x1="6" y1="12" x2="18" y2="12"/></svg></div>
+          <input type="color" value="${guideColor}" data-action="set-guide-color-custom" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+        </label>
+        <button type="button" class="canva-eyedropper-btn" data-action="pick-guide-color" title="eyedropper" aria-label="eyedropper"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6"/><path d="M4 20l4-1 10.5-10.5a2.12 2.12 0 1 0-3-3L5 16l-1 4z"/></svg></button>
         ${swatches}
-      </div>
-    </div>
-    <div class="tp-card-box">
-      <span class="tp-card-tag">Custom Color</span>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
-        <input type="color" value="${guideColor}" data-action="set-guide-color-custom" style="width:40px;height:32px;border:none;border-radius:6px;cursor:pointer;background:transparent;padding:0;">
-        <span style="font-size:12px;color:rgba(255,255,255,0.7);font-family:monospace;">${guideColor.toUpperCase()}</span>
       </div>
     </div>
   `);
@@ -1209,6 +1210,22 @@ function setActiveTool(toolName) {
 }
 window.setActiveTool = setActiveTool;
 
+Object.assign(ICONS, {
+  select: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><path d="M5 3.5l14 6.2-6.1 2-2.3 6.3z"/></g><path d="M5 3.5l14 6.2-6.1 2-2.3 6.3z"/></svg>',
+  layout: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><rect x="3.5" y="3.5" width="7" height="17" rx="2"/></g><rect x="3.5" y="3.5" width="7" height="17" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+  frame: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><rect x="8" y="8" width="8" height="8" rx="1"/></g><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>',
+  shape: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><circle cx="15.5" cy="15.5" r="5"/></g><rect x="3.5" y="3.5" width="10" height="10" rx="2"/><circle cx="15.5" cy="15.5" r="5"/></svg>',
+  pen: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><path d="M4 20l1.2-4.6L15.6 5a2.2 2.2 0 0 1 3.1 0l.3.3a2.2 2.2 0 0 1 0 3.1L8.6 18.8z"/></g><path d="M4 20l1.2-4.6L15.6 5a2.2 2.2 0 0 1 3.1 0l.3.3a2.2 2.2 0 0 1 0 3.1L8.6 18.8z"/><path d="M13.8 6.8l3.4 3.4"/></svg>',
+  text: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>',
+  bg: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><path d="M4 16l6-6 10 10H6a2 2 0 0 1-2-2z"/></g><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M4 16l6-6 10 10"/><circle cx="15.5" cy="8.5" r="1.5"/></svg>',
+  upload: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><rect x="4" y="14" width="16" height="6" rx="2"/></g><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>',
+  texture: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><path d="M12 3c.8 5 4 8.2 9 9-5 .8-8.2 4-9 9-.8-5-4-8.2-9-9 5-.8 8.2-4 9-9z"/></g><path d="M12 3c.8 5 4 8.2 9 9-5 .8-8.2 4-9 9-.8-5-4-8.2-9-9 5-.8 8.2-4 9-9z"/></svg>',
+  guides: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><rect x="9" y="9" width="6" height="6" rx="0"/></g><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>',
+  zoomin: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><circle cx="11" cy="11" r="6.5"/></g><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8.5 11h5M11 8.5v5"/></svg>',
+  zoomout: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><circle cx="11" cy="11" r="6.5"/></g><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8.5 11h5"/></svg>',
+  fit: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><rect x="8" y="9" width="8" height="6" rx="1"/></g><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><rect x="8" y="9" width="8" height="6" rx="1"/></svg>'
+});
+
 function buildToolbar() {
   const tb = $('#toolbar');
   if (!tb) return;
@@ -1232,12 +1249,24 @@ function buildToolbar() {
   html += '<span class="toolbar-sep"></span>' +
     btn('Toggle Guides', 'guides', 'guides', guidesOn ? 'active' : '');
 
-  html += '<span class="toolbar-sep"></span>' +
-    btn('Zoom In', 'zoom-in', 'zoomin') +
-    btn('Zoom Out', 'zoom-out', 'zoomout') +
-    btn('Fit to Screen', 'fit', 'fit');
-
   tb.innerHTML = html;
+  buildZoomControls();
+}
+
+// Zoom dan fit layar ada di bar atas, di sebelah kiri pilihan mode.
+function buildZoomControls() {
+  const actions = document.querySelector('#screen-editor .top-actions');
+  if (!actions || actions.querySelector('.zoom-controls')) return;
+  const box = document.createElement('div');
+  box.className = 'zoom-controls';
+  box.innerHTML = [['Zoom Out', 'zoom-out', 'zoomout'], ['Fit to Screen', 'fit', 'fit'], ['Zoom In', 'zoom-in', 'zoomin']]
+    .map(([label, tool, icon]) => `<button type="button" class="round round-out" data-zoom="${tool}" title="${label}" aria-label="${label}">${ICONS[icon]}</button>`)
+    .join('');
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-zoom]');
+    if (b) handleTool(b.dataset.zoom);
+  });
+  actions.prepend(box);
 }
 
 function postSize(ratio) {
@@ -1992,6 +2021,7 @@ window.__openDrawer = openDrawer;
 function openDrawer(html) {
   const d = $('#propsDrawer');
   if (!d) return;
+  if (window.TextPanel && window.TextPanel.isOpen()) window.TextPanel.close();
   d.innerHTML = html;
   d.classList.add('open');
 }
@@ -2917,6 +2947,19 @@ function applyProp(prop, val) {
       case 'layer':
         applyLayer(btn.dataset.value);
         return;
+      case 'pick-guide-color':
+        if (window.EyeDropper) {
+          new window.EyeDropper().open().then(({ sRGBHex }) => {
+            const temp = document.createElement('button');
+            temp.dataset.action = 'set-guide-color';
+            temp.dataset.value = sRGBHex;
+            temp.hidden = true;
+            el.parentElement.appendChild(temp);
+            temp.click();
+            temp.remove();
+          }).catch(() => {});
+        }
+        break;
       case 'set-guide-color':
         guideColor = btn.dataset.value;
         state.guideColor = guideColor;
@@ -3022,6 +3065,12 @@ function applyProp(prop, val) {
    TOOLS
    ============================================================ */
 function handleTool(tool) {
+  // Hanya satu panel terbuka: tutup panel lain sebelum membuka alat.
+  if (['templates', 'background', 'shape', 'texture', 'doodle', 'fit-frame', 'upload'].includes(tool)) {
+    if (window.TextPanel && window.TextPanel.isOpen()) window.TextPanel.close();
+  }
+  if (tool === 'text') hideProps();
+
   switch (tool) {
     case 'select':
       if (state.doodleMode) toggleDoodle();

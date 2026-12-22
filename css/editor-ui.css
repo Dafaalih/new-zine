@@ -1,0 +1,140 @@
+/* Tampilan editor zine saja. Dimuat setelah style.css. */
+#screen-editor {
+  --ui-bg:#161618; --ui-panel:#1e1e21; --ui-raised:#2a2a2e; --ui-hover:#333338;
+  --ui-line:#323236; --ui-text:#ececee; --ui-muted:#9d9da4; --ui-accent:#ffffff;
+  --ui-r:6px; --ui-r-lg:10px;
+}
+#screen-editor.editor-light-mode {
+  --ui-bg:#e9e9eb; --ui-panel:#fbfbfc; --ui-raised:#ededf0; --ui-hover:#e2e2e6;
+  --ui-line:#d8d8dd; --ui-text:#18181b; --ui-muted:#62626a; --ui-accent:#18181b;
+}
+#screen-editor { background:var(--ui-bg) !important; color:var(--ui-text); }
+#screen-editor :is(.editor-top,.toolbar,[class*="layers-panel"],[class*="layer-panel"],:is(.props-drawer,.text-panel)) {
+  background:var(--ui-panel) !important; border-color:var(--ui-line) !important; box-shadow:none !important;
+}
+#screen-editor .toolbar {
+  border:1px solid var(--ui-line) !important; border-radius:var(--ui-r-lg) !important;
+}
+#screen-editor :is(.round,.flipbook-top-btn,.mode-tab,.tool-btn) {
+  border-radius:var(--ui-r) !important; background:transparent !important; color:var(--ui-muted) !important;
+  border:1px solid transparent !important; box-shadow:none !important;
+  font-size:12px; font-weight:600; letter-spacing:0; text-transform:none;
+}
+#screen-editor :is(.round,.flipbook-top-btn) {
+  border-color:var(--ui-line) !important;
+}
+#screen-editor :is(.round,.flipbook-top-btn,.mode-tab,.tool-btn):hover {
+  background:var(--ui-hover) !important; color:var(--ui-text) !important;
+}
+#screen-editor :is(.mode-tab,.tool-btn).active {
+  background:var(--ui-raised) !important; color:var(--ui-text) !important;
+  box-shadow:inset 0 0 0 1px var(--ui-accent) !important;
+}
+#screen-editor :is(button) svg { color:inherit; }
+#screen-editor .tool-btn.active svg { color:var(--ui-accent) !important; }
+#screen-editor .top-mode-pill {
+  background:var(--ui-bg) !important; border:1px solid var(--ui-line) !important; border-radius:var(--ui-r-lg) !important;
+}
+#screen-editor button:focus-visible { outline:2px solid var(--ui-accent) !important; outline-offset:2px; }
+#screen-editor .toolbar :is(.tool-btn.active,.tool-btn.pressed) { background:var(--ui-raised) !important; color:var(--ui-accent) !important; box-shadow:inset 0 0 0 1px var(--ui-accent) !important; }
+#screen-editor .toolbar :is(.tool-btn.active,.tool-btn.pressed) svg { stroke:var(--ui-accent) !important; }
+#screen-editor .toolbar .tool-btn[data-tool="select"].active svg { fill:var(--ui-accent) !important; stroke:none !important; }
+#screen-editor .layers-panel > :first-child { background:var(--ui-panel) !important; border-color:var(--ui-line) !important; }
+
+/* Panel properti dan efek */
+#screen-editor :is(.props-drawer,.text-panel) { --fx-fill:#2a2a2e; --fx-line:#37373c; --fx-on:#55555c; --fx-thumb:#e4e4e8; font-size:13px; }
+#screen-editor.editor-light-mode :is(.props-drawer,.text-panel) { --fx-fill:#ededf0; --fx-line:#d8d8dd; --fx-on:#fff; --fx-thumb:#fff; }
+#screen-editor :is(.props-drawer,.text-panel) :is(.tp-card-box,.tp-control-card,.tp-row-card,.tp-adj-card,.tp-color-card,.tp-styles-card,.tp-spacing-card) {
+  background:transparent !important; border:0 !important; border-bottom:1px solid var(--fx-line) !important; border-radius:0 !important; box-shadow:none !important; padding:14px 2px !important;
+}
+#screen-editor :is(.props-drawer,.text-panel) :is(.tp-card-label,.tp-adj-title,.tp-stepper-label,.tp-sub-label,.tp-modern-title,.fec-label) {
+  color:var(--ui-text) !important; font-size:13px !important; font-weight:500 !important; text-transform:none !important; letter-spacing:0 !important;
+}
+#screen-editor :is(.props-drawer,.text-panel) :is(.tp-card-badge,.tp-card-tag,.tp-stepper-val) {
+  background:var(--fx-fill) !important; border:1px solid var(--fx-line) !important; border-radius:6px !important; color:var(--ui-text) !important; font-family:var(--font-mono); padding:3px 8px;
+}
+#screen-editor :is(.props-drawer,.text-panel) :is(.fec-input-box,.fec-color-combo-box,.tp-effect-row,.tp-stepper-ctrl,select,input[type="text"],textarea) {
+  background:var(--fx-fill) !important; border:1px solid var(--fx-line) !important; border-radius:8px !important; color:var(--ui-text) !important; min-height:34px; box-shadow:none !important;
+}
+#screen-editor :is(.props-drawer,.text-panel) :is(.fec-input-box,.fec-color-combo-box):focus-within { border-color:var(--ui-accent,#ffffff) !important; }
+#screen-editor :is(.props-drawer,.text-panel) :is(.fec-input-box,.fec-color-combo-box) input { background:transparent !important; border:0 !important; color:var(--ui-text) !important; min-height:0; }
+/* Segmented dan tombol pilihan */
+#screen-editor :is(.props-drawer,.text-panel) :is(.tp-seg-modern,.tp-adj-seg-group,.tp-align-segmented-group) {
+  background:var(--fx-fill) !important; border:1px solid var(--fx-line) !important; border-radius:8px !important; padding:2px !important; gap:2px;
+}
+#screen-editor :is(.props-drawer,.text-panel) :is(.tp-seg-btn-modern,.tp-adj-seg-btn,.tp-align-btn,.fec-seg-btn,.tp-format-btn) {
+  background:transparent !important; border:0 !important; border-radius:6px !important; color:var(--ui-muted) !important; box-shadow:none !important; min-height:30px;
+}
+#screen-editor :is(.props-drawer,.text-panel) :is(.tp-seg-btn-modern,.tp-adj-seg-btn,.tp-align-btn,.fec-seg-btn,.tp-format-btn).active { background:var(--fx-on) !important; color:var(--ui-text) !important; }
+#screen-editor :is(.props-drawer,.text-panel) :is(.tp-btn-modern,.tp-adj-pill-btn) { background:var(--fx-fill) !important; border:1px solid var(--fx-line) !important; border-radius:8px !important; color:var(--ui-text) !important; box-shadow:none !important; }
+/* Slider tebal seperti referensi */
+#screen-editor :is(.props-drawer,.text-panel) input[type="range"] {
+  -webkit-appearance:none; appearance:none; width:100%; height:28px !important; border-radius:8px !important; border:1px solid var(--fx-line) !important;
+  background:linear-gradient(90deg,#404046 var(--fill,50%),var(--fx-fill) var(--fill,50%)) !important;
+}
+#screen-editor.editor-light-mode :is(.props-drawer,.text-panel) input[type="range"] { background:linear-gradient(90deg,#cfcfd5 var(--fill,50%),var(--fx-fill) var(--fill,50%)) !important; }
+#screen-editor :is(.props-drawer,.text-panel) input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:18px !important; height:22px !important; margin:0; border:0 !important; border-radius:6px !important; background:var(--fx-thumb) !important; box-shadow:0 1px 3px #0006 !important; }
+#screen-editor :is(.props-drawer,.text-panel) input[type="range"]::-moz-range-thumb { width:18px; height:22px; border:0; border-radius:6px; background:var(--fx-thumb); }
+#screen-editor .text-panel { background:var(--ui-panel) !important; border:1px solid var(--ui-line) !important; border-radius:10px !important; box-shadow:none !important; }
+
+/* Warna di panel teks: sama dengan panel Rectangle */
+#screen-editor .text-panel .tp-color-pill-wrap { display:none !important; }
+#screen-editor .text-panel .tp-swatches-row { display:flex !important; flex-wrap:wrap; gap:6px; border:0 !important; padding:6px 0 0 !important; }
+#screen-editor .text-panel .swatch-btn, #screen-editor .text-panel .canva-eyedropper-btn { width:30px !important; height:30px !important; flex:none; border-radius:8px !important; }
+#screen-editor .text-panel .canva-eyedropper-btn { border-radius:50% !important; }
+#screen-editor .text-panel .swatch-btn:not(.canva-add-color-btn) { box-shadow:inset 0 0 0 1px #8885 !important; }
+#screen-editor .text-panel .swatch-btn.active { outline:2px solid var(--ui-accent) !important; outline-offset:2px; }
+
+/* Semua swatch lain: ukuran, sudut, dan status aktif yang sama */
+:is(.canva-swatch,.canva-add-color-btn,.tp-guide-color-swatch,.tp-adj-color-swatch,.fec-swatch-preview,.fec-swatch-wrap) { border-radius:8px !important; }
+:is(.canva-swatch,.canva-add-color-btn,.tp-guide-color-swatch,.tp-adj-color-swatch) { width:30px !important; height:30px !important; flex:none; border:0 !important; box-shadow:inset 0 0 0 1px #8885 !important; }
+:is(.canva-swatch,.tp-guide-color-swatch,.tp-adj-color-swatch):hover { transform:scale(1.08); }
+:is(.canva-swatch,.tp-guide-color-swatch).active { outline:2px solid var(--ui-accent,#ffffff) !important; outline-offset:2px; }
+:has(> .canva-swatch) { gap:8px !important; flex-wrap:wrap; }
+.fec-color-combo-box { background:var(--fx-fill,#2a2a2e) !important; border:1px solid var(--fx-line,#37373c) !important; border-radius:8px !important; min-height:36px; padding-left:4px !important; }
+.fec-swatch-preview { width:26px !important; height:26px !important; box-shadow:inset 0 0 0 1px #8886; }
+.fec-hex-input { font:12px var(--font-mono) !important; text-transform:uppercase; }
+
+/* Judul bagian dan ubin pilihan */
+#screen-editor .tp-card-tag { background:transparent !important; border:0 !important; padding:0 !important; font:500 13px var(--font-ui) !important; letter-spacing:0 !important; text-transform:lowercase !important; color:var(--ui-text) !important; }
+#screen-editor :is(.text-panel,.props-drawer) button:has(> svg + span) { background:var(--fx-fill) !important; border:1px solid var(--fx-line) !important; border-radius:8px !important; }
+#screen-editor :is(.text-panel,.props-drawer) button:has(> svg + span):hover { background:var(--ui-hover) !important; }
+#screen-editor :is(.text-panel,.props-drawer) .tp-card-tag.tp-card-tag { background:transparent !important; border:0 !important; padding:0 0 4px !important; }
+
+/* Satu bingkai untuk semua panel: posisi, lebar, dan margin kiri-kanan sama */
+#screen-editor :is(#text-panel,#propsDrawer.open) {
+  top:56px !important; right:76px !important; left:auto !important; bottom:auto !important;
+  width:320px !important; max-height:calc(100% - 72px) !important; margin:0 !important;
+  padding:16px !important; box-sizing:border-box !important; overflow-x:hidden; overflow-y:auto;
+  border:1px solid var(--ui-line) !important; border-radius:10px !important;
+  background:var(--ui-panel) !important; box-shadow:none !important; scrollbar-width:none;
+}
+#screen-editor :is(#text-panel,#propsDrawer)::-webkit-scrollbar { display:none; }
+#screen-editor :is(#text-panel,#propsDrawer) :is(.tp-modern-header,.tmpl-drawer-header,.tp-card-box) { padding-left:0 !important; padding-right:0 !important; margin-left:0 !important; margin-right:0 !important; }
+#screen-editor #propsDrawer .templates-drawer { padding:0 !important; margin:0 !important; width:100% !important; background:transparent !important; border:0 !important; }
+#screen-editor #propsDrawer .tmpl-grid { padding:0 !important; }
+/* Templates mengikuti warna netral yang sama */
+#screen-editor #propsDrawer :is(.tmpl-active-indicator,.tmpl-swap-box,.tmpl-card) { background:#2a2a2e !important; border:1px solid #37373c !important; border-radius:8px !important; padding:12px !important; }
+#screen-editor #propsDrawer .tmpl-target-tag { color:var(--ui-muted) !important; }
+#screen-editor #propsDrawer :is(.tmpl-swap-action-btn,.tmpl-apply-btn) { background:#55555c !important; color:#fff !important; border:0 !important; border-radius:8px !important; }
+#screen-editor.editor-light-mode #propsDrawer :is(.tmpl-active-indicator,.tmpl-swap-box,.tmpl-card) { background:#ededf0 !important; border-color:#d8d8dd !important; }
+#screen-editor.editor-light-mode #propsDrawer :is(.tmpl-swap-action-btn,.tmpl-apply-btn) { background:#18181b !important; }
+#screen-editor #propsDrawer .tmpl-select { border-radius:8px !important; }
+/* Font antarmuka: Arial Narrow di semua tempat */
+#screen-editor { --font-mono:var(--font-ui); }
+#screen-editor :is(div,span,button,input,select,textarea,label,p,h2,h3,option):not(#tp-preview-box, #tp-preview-box *, [style*="font-family"]) { font-family:var(--font-ui) !important; }
+
+/* Judul dan tombol tutup panel */
+#screen-editor #propsDrawer .tmpl-header-title, #screen-editor :is(#text-panel,#propsDrawer) .tp-modern-title { font-size:14px !important; font-weight:700 !important; color:var(--ui-text) !important; }
+#screen-editor #propsDrawer .tmpl-header-icon { display:none !important; }
+#screen-editor #propsDrawer .tmpl-drawer-header { display:flex; align-items:center; justify-content:space-between; min-height:28px; margin-bottom:12px !important; border:0 !important; }
+#screen-editor #propsDrawer .tmpl-close-btn { width:26px; height:26px; border-radius:50% !important; border:1px solid var(--ui-line) !important; background:transparent !important; color:var(--ui-text) !important; }
+
+/* Ikon toolbar baru */
+#screen-editor .toolbar .tool-btn svg { width:19px; height:19px; stroke-width:1.7; }
+#screen-editor .toolbar .tool-btn[data-tool="select"].active svg { fill:none !important; stroke:var(--ui-accent) !important; }
+#screen-editor .canva-add-color-btn { position:relative; }
+
+/* Kontrol zoom di bar atas */
+#screen-editor .zoom-controls { display:flex; gap:6px; margin-right:6px; padding-right:12px; border-right:1px solid var(--ui-line); }
+#screen-editor .zoom-controls svg { width:17px; height:17px; }

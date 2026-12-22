@@ -548,22 +548,42 @@
   }
 
   function populateSwatches() {
-    const pal = getPalette();
+    const pal = ['#8ce832', '#2d4f43', '#ffffff', '#374151', '#000000'];
     const cWrap = document.getElementById('tp-color-swatches');
     const sWrap = document.getElementById('tp-stroke-swatches');
     const bWrap = document.getElementById('tp-bg-swatches');
 
+    // Susunan sama dengan panel Rectangle: tambah warna, pipet, lalu swatch.
     const makeSwatches = (prop, allowNone) => {
-      let html = '';
+      let html = `<button type="button" class="swatch-btn custom-color-btn tp-color-picker-wrap canva-add-color-btn" data-prop="${prop}" title="custom colour" aria-label="custom colour"><div class="canva-add-inner"><svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="18"/><line x1="6" y1="12" x2="18" y2="12"/></svg></div></button>`;
+      html += `<button type="button" class="canva-eyedropper-btn" data-prop="${prop}" title="eyedropper" aria-label="eyedropper"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6"/><path d="M4 20l4-1 10.5-10.5a2.12 2.12 0 1 0-3-3L5 16l-1 4z"/></svg></button>`;
       if (allowNone) {
-        html += `<button type="button" class="swatch-btn none-btn" data-prop="${prop}" data-color="none" title="no ${prop === 'textBg' ? 'background' : 'outline'}" aria-label="none"><svg viewBox="0 0 24 24" width="12" height="12" stroke="#ff4444" stroke-width="2.5"><line x1="4" y1="4" x2="20" y2="20"/></svg></button>`;
+        html += `<button type="button" class="swatch-btn none-btn" data-prop="${prop}" data-color="none" title="none" aria-label="none"><svg viewBox="0 0 24 24" width="12" height="12" stroke="#ff4444" stroke-width="2.5"><line x1="4" y1="4" x2="20" y2="20"/></svg></button>`;
       }
       pal.forEach(c => {
         html += `<button type="button" class="swatch-btn" data-prop="${prop}" data-color="${c}" style="background:${c};" aria-label="${prop} ${c}"></button>`;
       });
-      html += `<button type="button" class="swatch-btn custom-color-btn tp-color-picker-wrap" data-prop="${prop}" style="background:conic-gradient(#000000,#ffffff,#000000,#000000)" title="custom colour" aria-label="custom colour"></button>`;
       return html;
     };
+
+    document.querySelectorAll('#text-panel .tp-swatches-row').forEach(row => {
+      row.onclick = async (e) => {
+        const dropper = e.target.closest('.canva-eyedropper-btn');
+        if (!dropper || !window.EyeDropper) return;
+        try {
+          const { sRGBHex } = await new window.EyeDropper().open();
+          // Pakai jalur yang sama dengan klik swatch biasa.
+          const temp = document.createElement('button');
+          temp.className = 'swatch-btn';
+          temp.dataset.prop = dropper.dataset.prop;
+          temp.dataset.color = sRGBHex;
+          temp.hidden = true;
+          row.appendChild(temp);
+          temp.click();
+          temp.remove();
+        } catch (err) { /* dibatalkan */ }
+      };
+    });
 
     if (cWrap) cWrap.innerHTML = makeSwatches('fill', false);
     if (sWrap) sWrap.innerHTML = makeSwatches('stroke', true);
@@ -1132,4 +1152,3 @@
   setInterval(hookCanvasSelection, 500);
 
 })();
-
