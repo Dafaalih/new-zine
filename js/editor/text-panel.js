@@ -20,10 +20,33 @@
   window.TEXT_PROPS = TEXT_PROPS;
 
   const FONT_LIST = [
+    'Helvetica Neue', 'Fixture', 'Fixture Condensed', 'Fixture Expanded', 'Fixture Ultra',
+    'Unbounded', 'Montserrat', 'Slaytanic', 'Pinyon Script',
+    'Arial', 'Arial Narrow', 'Arial Black', 'Arial Rounded MT Bold',
     'Inter', 'Space Grotesk', 'Special Elite', 'Permanent Marker', 'Caveat',
-    'Archivo Black', 'Rubik Mono One', 'DM Serif Display', 'Playfair Display',
-    'Courier Prime', 'Silkscreen', 'Press Start 2P'
+    'Archivo Narrow', 'Archivo Black', 'Rubik Mono One', 'DM Serif Display',
+    'Playfair Display', 'Courier Prime', 'Silkscreen', 'Press Start 2P',
+    'Instrument Serif'
   ];
+
+  const WEIGHT_LIST = [
+    { value: '100', label: 'Thin (100)' },
+    { value: '200', label: 'ExtraLight (200)' },
+    { value: '300', label: 'Light (300)' },
+    { value: '400', label: 'Regular (400)' },
+    { value: '500', label: 'Medium (500)' },
+    { value: '600', label: 'SemiBold (600)' },
+    { value: '700', label: 'Bold (700)' },
+    { value: '800', label: 'ExtraBold / Heavy (800)' },
+    { value: '900', label: 'Black (900)' }
+  ];
+
+  function normalizeWeight(w) {
+    const s = String(w || 'normal').toLowerCase();
+    if (s === 'normal') return '400';
+    if (s === 'bold') return '700';
+    return WEIGHT_LIST.some(item => item.value === s) ? s : '400';
+  }
 
   const cleanFont = name => String(name || 'Inter').replace(/["']/g, '');
   const fq = name => '"' + cleanFont(name) + '"';
@@ -123,6 +146,9 @@
         await document.fonts.load(
           `${obj.fontStyle || 'normal'} ${obj.fontWeight || 'normal'} ${obj.fontSize || 16}px ${fq(obj.fontFamily || 'Inter')}`
         );
+        if (window.fabric?.util?.clearFabricFontCache) {
+          window.fabric.util.clearFabricFontCache(cleanFont(obj.fontFamily || 'Inter'));
+        }
       } catch (e) { /* ignore */ }
     }
 
@@ -367,6 +393,15 @@
           </div>
         </div>
 
+        <!-- Weight Row -->
+        <div class="tp-card-box tp-row-card">
+          <span class="tp-card-label">Weight</span>
+          <div class="tp-font-dropdown-wrap">
+            <select id="tp-font-weight" class="tp-font-select" aria-label="font weight"></select>
+            <svg class="tp-chevron-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+        </div>
+
         <!-- Format Buttons (B / I / U / S) -->
         <div class="tp-card-box tp-format-bar">
           <button type="button" class="tp-format-btn" id="tp-btn-bold" title="bold">B</button>
@@ -503,8 +538,13 @@
 
   function populateFontOptions() {
     const sel = document.getElementById('tp-font-family');
-    if (!sel) return;
-    sel.innerHTML = FONT_LIST.map(f => `<option value="${f}">${f}</option>`).join('');
+    if (sel) {
+      sel.innerHTML = FONT_LIST.map(f => `<option value="${f}" style="font-family:${fq(f)}">${f}</option>`).join('');
+    }
+    const wSel = document.getElementById('tp-font-weight');
+    if (wSel) {
+      wSel.innerHTML = WEIGHT_LIST.map(w => `<option value="${w.value}">${w.label}</option>`).join('');
+    }
   }
 
   function populateSwatches() {
@@ -559,8 +599,9 @@
     setSegmentActive('textAlign', align);
 
     // 2. Format Buttons (Bold, Italic, Underline, Strike)
+    const normWeight = normalizeWeight(obj.fontWeight);
     const btnBold = document.getElementById('tp-btn-bold');
-    if (btnBold) btnBold.classList.toggle('active', obj.fontWeight === 'bold');
+    if (btnBold) btnBold.classList.toggle('active', Number(normWeight) >= 700);
     const btnItalic = document.getElementById('tp-btn-italic');
     if (btnItalic) btnItalic.classList.toggle('active', obj.fontStyle === 'italic');
     const btnUnderline = document.getElementById('tp-btn-underline');
@@ -568,9 +609,20 @@
     const btnStrike = document.getElementById('tp-btn-strike');
     if (btnStrike) btnStrike.classList.toggle('active', Boolean(obj.linethrough));
 
-    // 3. Font Family
+    // 3. Font Family & Weight
     const ffSel = document.getElementById('tp-font-family');
-    if (ffSel) ffSel.value = cleanFont(obj.fontFamily || 'Inter');
+    if (ffSel) {
+      const cf = cleanFont(obj.fontFamily || 'Inter');
+      if (!FONT_LIST.includes(cf)) {
+        const opt = document.createElement('option');
+        opt.value = cf;
+        opt.textContent = cf;
+        ffSel.prepend(opt);
+      }
+      ffSel.value = cf;
+    }
+    const fwSel = document.getElementById('tp-font-weight');
+    if (fwSel) fwSel.value = normWeight;
 
     // 4. Font Size
     const fsInput = document.getElementById('tp-font-size');
@@ -779,12 +831,21 @@
       });
     }
 
+    // Font Weight dropdown
+    const fwSel = panel.querySelector('#tp-font-weight');
+    if (fwSel) {
+      fwSel.addEventListener('change', () => {
+        applyTextSetting(o => { o.fontWeight = fwSel.value; });
+      });
+    }
+
     // Format buttons (Bold, Italic, Underline, Strike)
     const btnBold = panel.querySelector('#tp-btn-bold');
     if (btnBold) {
       btnBold.addEventListener('click', () => {
         applyTextSetting(o => {
-          o.fontWeight = (o.fontWeight === 'bold') ? 'normal' : 'bold';
+          const isBoldNow = Number(normalizeWeight(o.fontWeight)) >= 700;
+          o.fontWeight = isBoldNow ? '400' : '700';
         });
       });
     }

@@ -75,9 +75,13 @@ function downscaleDataURL(src, max) {
    DATA
    ============================================================ */
 const FONT_LIST = [
+  'Helvetica Neue', 'Fixture', 'Fixture Condensed', 'Fixture Expanded', 'Fixture Ultra',
+  'Unbounded', 'Montserrat', 'Slaytanic', 'Pinyon Script',
+  'Arial', 'Arial Narrow', 'Arial Black', 'Arial Rounded MT Bold',
   'Inter', 'Space Grotesk', 'Special Elite', 'Permanent Marker', 'Caveat',
-  'Archivo Black', 'Rubik Mono One', 'DM Serif Display', 'Playfair Display',
-  'Courier Prime', 'Silkscreen', 'Press Start 2P'
+  'Archivo Narrow', 'Archivo Black', 'Rubik Mono One', 'DM Serif Display',
+  'Playfair Display', 'Courier Prime', 'Silkscreen', 'Press Start 2P',
+  'Instrument Serif'
 ];
 
 const BASE_PALETTE = ['#000000', '#ffffff', '#000000'];
@@ -2846,7 +2850,8 @@ function applyProp(prop, val) {
 
     switch (action) {
       case 'bold': {
-        const on = !objs.every(o => o.fontWeight === 'bold');
+        const isBold = o => o.fontWeight === 'bold' || Number(o.fontWeight) >= 700;
+        const on = !objs.every(isBold);
         objs.forEach(o => { if (isText(o)) o.set('fontWeight', on ? 'bold' : 'normal'); });
         btn.classList.toggle('on', on);
         break;
