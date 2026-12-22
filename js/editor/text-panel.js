@@ -539,7 +539,7 @@
   function populateFontOptions() {
     const sel = document.getElementById('tp-font-family');
     if (sel) {
-      sel.innerHTML = FONT_LIST.map(f => `<option value="${f}" style="font-family:${fq(f)}">${f}</option>`).join('');
+      sel.innerHTML = FONT_LIST.map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('');
     }
     const wSel = document.getElementById('tp-font-weight');
     if (wSel) {

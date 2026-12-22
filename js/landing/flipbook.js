@@ -354,12 +354,16 @@ function page(img, x, y){
 }
 
 function draw(){
+  if(!g || !W || !H || !pages.length) return;
   g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
   const n = leaves(), k = clamp(Math.floor(pos), 0, n-1), t = clamp(pos-k, 0, 1);
   // buku tertutup digeser ke tengah
   const shift = pos < 1 ? -(1-pos)*PW/2 : pos > n-1 ? (pos-n+1)*PW/2 : 0;
   const cx = W/2 + shift, y = (H-PH)/2;
-  const L = pages[2*k-1], R = t > 0 ? pages[2*k+2] : pages[2*k];
+  const atStart = t <= 0.0005;
+  const atEnd = t >= 0.9995;
+  const L = atEnd ? pages[2*k+1] : pages[2*k-1];
+  const R = atEnd ? pages[2*k+2] : (atStart ? pages[2*k] : pages[2*k+2]);
 
   if(!flat){
     g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.fillStyle = '#111';
@@ -368,7 +372,7 @@ function draw(){
     g.restore();
   }
   page(L, cx-PW, y); page(R, cx, y);
-  if(t <= 0) return;
+  if(atStart || atEnd) return;
 
   // lembaran yang sedang dibalik
   const theta = t*Math.PI, ds = PW/STRIPS, D = PW*(is3DAngled ? 7 : 40), list = [];
@@ -385,9 +389,14 @@ function draw(){
     const front = s.r >= s.l, img = front ? pages[2*k] : pages[2*k+1];
     const snap = v => Math.round(v*dpr)/dpr;
     const left = Math.floor(Math.min(s.l,s.r)*dpr)/dpr, w = Math.ceil(Math.max(s.l,s.r)*dpr)/dpr - left;
+    if(w <= 0) continue;
     const top = snap(H/2-PH*s.p/2), h = snap(PH*s.p);
-    const u = front ? s.i/STRIPS : 1-(s.i+1)/STRIPS;
-    if(img) g.drawImage(img, u*img.width, 0, img.width/STRIPS, img.height, left, top, w, h);
+    const uRaw = front ? s.i/STRIPS : 1-(s.i+1)/STRIPS;
+    if(img){
+      const sw = Math.max(1, img.width/STRIPS);
+      const sx = clamp(uRaw*img.width, 0, Math.max(0, img.width - sw));
+      g.drawImage(img, sx, 0, sw, img.height, left, top, w, h);
+    }
     else { g.fillStyle = '#ddd'; g.fillRect(left, top, w, h); }
     g.fillStyle = `rgba(0,0,0,${Math.sin(s.a)**2*.18})`;
     g.fillRect(left, top, w, h);
@@ -450,15 +459,25 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
   async function applyStaticSpread(spreadIdx) {
     cancelAnimationFrame(raf); raf = 0; vel = 0; drag = null;
     src = [];
+    pages = [];
     pos = target = currentSpread = spreadIdx;
     updatePills();
     updateNavButtons();
-    const imgs = await Promise.all(pageImages.map(async p => {
-      const i = new Image(); i.src = p.dataUrl; await i.decode(); return i;
-    }));
-    src = imgs;
-    RATIO = src[0].height / src[0].width;
-    resize();
+    if (!pageImages.length) return;
+    try {
+      const imgs = await Promise.all(pageImages.map(async p => {
+        const i = new Image();
+        i.src = p.dataUrl;
+        if (i.decode) await i.decode();
+        else await new Promise((res, rej) => { i.onload = res; i.onerror = rej; });
+        return i;
+      }));
+      src = imgs;
+      if (src[0] && src[0].width > 0) RATIO = src[0].height / src[0].width;
+      resize();
+    } catch (e) {
+      if (window.ZineApp?.toast) window.ZineApp.toast('Failed to render flipbook pages');
+    }
   }
 
   function flipToSpread(from, to) { go(to); }
@@ -545,21 +564,24 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
     });
     encoder.configure(config);
 
-    const count = Math.round(total * fps);
-    for (let i = 0; i < count && !cancelRec && !failed; i++) {
-      frame(i / fps);
-      const vf = new VideoFrame(out, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
-      encoder.encode(vf, { keyFrame: i % fps === 0 });
-      vf.close();
-      if (i % 4 === 0) {
-        progress(i / count);
-        do { await new Promise(r => setTimeout(r, 0)); } while (encoder.encodeQueueSize > 8 && !failed);
+    try {
+      const count = Math.round(total * fps);
+      for (let i = 0; i < count && !cancelRec && !failed; i++) {
+        frame(i / fps);
+        const vf = new VideoFrame(out, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+        encoder.encode(vf, { keyFrame: i % fps === 0 });
+        vf.close();
+        if (i % 4 === 0) {
+          progress(i / count);
+          do { await new Promise(r => setTimeout(r, 0)); } while (encoder.encodeQueueSize > 8 && !failed);
+        }
       }
+      if (failed) return null;
+      await encoder.flush();
+      return avcC ? buildMp4(samples, avcC, 1920, 1080, fps) : null;
+    } finally {
+      try { if (encoder.state !== 'closed') encoder.close(); } catch (e) {}
     }
-    if (failed) return null;
-    await encoder.flush();
-    encoder.close();
-    return avcC ? buildMp4(samples, avcC, 1920, 1080, fps) : null;
   }
 
   async function exportVideo() {
@@ -684,53 +706,59 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
     out.width = 3000; out.height = 2000;
     const octx = out.getContext('2d');
     const keep = { g, W, H, PW, PH, dpr, pos, vel };
-    g = octx; W = 3000; H = 2000; dpr = 1;
-    PH = 1400; PW = PH / RATIO;
-    if (PW > 1100) { PW = 1100; PH = PW * RATIO; }
-    bake();
-    pos = k; vel = 0;
-    draw();
-    octx.globalCompositeOperation = 'destination-over';
-    octx.fillStyle = '#0e0f12';
-    octx.fillRect(0, 0, W, H);
-    ({ g, W, H, PW, PH, dpr, pos, vel } = keep);
-    bake();
-    draw();
+    try {
+      g = octx; W = 3000; H = 2000; dpr = 1;
+      PH = 1400; PW = PH / RATIO;
+      if (PW > 1100) { PW = 1100; PH = PW * RATIO; }
+      bake();
+      pos = k; vel = 0;
+      draw();
+      octx.globalCompositeOperation = 'destination-over';
+      octx.fillStyle = '#0e0f12';
+      octx.fillRect(0, 0, W, H);
+    } finally {
+      ({ g, W, H, PW, PH, dpr, pos, vel } = keep);
+      bake();
+      draw();
+    }
     return new Promise(res => out.toBlob(res, 'image/jpeg', 0.95));
   }
 
   // satu gambar berisi semua tampilan buku (cover, tiap spread, back) berdampingan
   function renderFull() {
     const keep = { g, W, H, PW, PH, dpr, pos, vel };
-    const n = leaves(), cols = 2, rows = Math.ceil(n / cols), gap = 32, pad = 120;
-    PH = 1000; PW = PH / RATIO;
-    const tw = Math.round(PW * 2), th = PH;
     const out = document.createElement('canvas');
-    out.width = cols * tw + (cols - 1) * gap + pad * 2;
-    const gridH = rows * th + (rows - 1) * gap;
-    out.height = Math.max(gridH + pad * 2, Math.round(out.width * 1.25));   // minimal rasio 4:5
-    const top = Math.round((out.height - gridH) / 2);                        // ruang kosong atas = bawah
-    const octx = out.getContext('2d');
-    octx.fillStyle = '#0b0b0d'; octx.fillRect(0, 0, out.width, out.height);
+    try {
+      const n = leaves(), cols = 2, rows = Math.ceil(n / cols), gap = 32, pad = 120;
+      PH = 1000; PW = PH / RATIO;
+      const tw = Math.round(PW * 2), th = PH;
+      out.width = cols * tw + (cols - 1) * gap + pad * 2;
+      const gridH = rows * th + (rows - 1) * gap;
+      out.height = Math.max(gridH + pad * 2, Math.round(out.width * 1.25));   // minimal rasio 4:5
+      const top = Math.round((out.height - gridH) / 2);                        // ruang kosong atas = bawah
+      const octx = out.getContext('2d');
+      octx.fillStyle = '#0b0b0d'; octx.fillRect(0, 0, out.width, out.height);
 
-    const tile = document.createElement('canvas');
-    tile.width = tw; tile.height = th;
-    g = tile.getContext('2d'); W = tw; H = th; dpr = 1; vel = 0; flat = true;
-    bake();
-    for (let k = 0; k < n; k++) {
-      if (k === 0) {
-        // cover belakang + depan jadi satu tampilan (back di kiri, front di kanan)
-        g.clearRect(0, 0, tw, th);
-        g.drawImage(pages[pages.length - 1], 0, 0, PW, PH);
-        g.drawImage(pages[0], PW, 0, PW, PH);
-      } else { pos = k; draw(); }
-      const r = Math.floor(k / cols), inRow = Math.min(cols, n - r * cols);
-      const x0 = pad + (cols - inRow) * (tw + gap) / 2;      // baris terakhir ditengahkan
-      octx.drawImage(tile, Math.round(x0 + (k % cols) * (tw + gap)), top + r * (th + gap));
+      const tile = document.createElement('canvas');
+      tile.width = tw; tile.height = th;
+      g = tile.getContext('2d'); W = tw; H = th; dpr = 1; vel = 0; flat = true;
+      bake();
+      for (let k = 0; k < n; k++) {
+        if (k === 0) {
+          // cover belakang + depan jadi satu tampilan (back di kiri, front di kanan)
+          g.clearRect(0, 0, tw, th);
+          if (pages[pages.length - 1]) g.drawImage(pages[pages.length - 1], 0, 0, PW, PH);
+          if (pages[0]) g.drawImage(pages[0], PW, 0, PW, PH);
+        } else { pos = k; draw(); }
+        const r = Math.floor(k / cols), inRow = Math.min(cols, n - r * cols);
+        const x0 = pad + (cols - inRow) * (tw + gap) / 2;      // baris terakhir ditengahkan
+        octx.drawImage(tile, Math.round(x0 + (k % cols) * (tw + gap)), top + r * (th + gap));
+      }
+    } finally {
+      flat = false;
+      ({ g, W, H, PW, PH, dpr, pos, vel } = keep);
+      bake(); draw();
     }
-    flat = false;
-    ({ g, W, H, PW, PH, dpr, pos, vel } = keep);
-    bake(); draw();
     return new Promise(res => out.toBlob(res, 'image/jpeg', 0.92));
   }
 
@@ -778,7 +806,6 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
       hide();
     });
     modalEl.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) hide(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
   }
 
   /* ============================================================
@@ -938,6 +965,13 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
       if (!modalEl || modalEl.classList.contains('hidden')) return;
 
       if (e.key === 'Escape') {
+        const menu = modalEl.querySelector('#fbPhotoMenu');
+        if (menu && !menu.hidden) {
+          menu.hidden = true;
+          const pBtn = modalEl.querySelector('#fbPhotoBtn');
+          if (pBtn) pBtn.setAttribute('aria-expanded', 'false');
+          return;
+        }
         closeFlipbook();
       } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
         e.preventDefault();
@@ -982,6 +1016,10 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
     if (!modalEl) return;
     stopAutoPlay();
     cancelRec = true;
+    const menu = modalEl.querySelector('#fbPhotoMenu');
+    if (menu) menu.hidden = true;
+    const pBtn = modalEl.querySelector('#fbPhotoBtn');
+    if (pBtn) pBtn.setAttribute('aria-expanded', 'false');
     modalEl.classList.add('hidden');
     document.body.style.overflow = '';
   }
@@ -1508,22 +1546,44 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
 
       /* Responsive adjustments */
       @media (max-width: 820px) {
-        .fb-stage-wrap,
-        .fb-book-spread {
-          width: 90vw;
-          height: calc(90vw * 0.706);
-        }
-        .fb-page-wing,
-        .fb-turning-leaf,
-        .fb-paper-deck {
-          width: 45vw;
-          height: 100%;
-        }
-        .fb-turning-leaf.is-turning-next {
-          left: 45vw;
-        }
         .flipbook-container {
           padding: 12px 14px;
+        }
+        .flipbook-header {
+          gap: 8px;
+          flex-wrap: nowrap;
+        }
+        .fb-head-left {
+          min-width: 0;
+          overflow: hidden;
+        }
+        .fb-head-right {
+          gap: 6px;
+          flex-shrink: 0;
+        }
+        .fb-tool-btn .fb-tool-label {
+          display: none;
+        }
+        .fb-tool-btn {
+          padding: 5px 8px;
+        }
+        .fb-pages-indicator {
+          display: none;
+        }
+      }
+      @media (max-width: 600px) {
+        .fb-zine-title {
+          display: none;
+        }
+        .fb-nav-arrow.fb-prev { left: 8px; }
+        .fb-nav-arrow.fb-next { right: 8px; }
+        .fb-spread-pills {
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+        .fb-pill {
+          padding: 4px 8px;
+          font-size: 10px;
         }
       }
     `;
