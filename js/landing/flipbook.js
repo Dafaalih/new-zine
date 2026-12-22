@@ -360,8 +360,8 @@ function draw(){
   // buku tertutup digeser ke tengah
   const shift = pos < 1 ? -(1-pos)*PW/2 : pos > n-1 ? (pos-n+1)*PW/2 : 0;
   const cx = W/2 + shift, y = (H-PH)/2;
-  const atStart = t <= 0.0005;
-  const atEnd = t >= 0.9995;
+  const atStart = t <= 0.003;
+  const atEnd = t >= 0.997;
   const L = atEnd ? pages[2*k+1] : pages[2*k-1];
   const R = atEnd ? pages[2*k+2] : (atStart ? pages[2*k] : pages[2*k+2]);
 
@@ -387,19 +387,18 @@ function draw(){
   list.sort((a,b) => a.z-b.z);
   for(const s of list){
     const front = s.r >= s.l, img = front ? pages[2*k] : pages[2*k+1];
-    const snap = v => Math.round(v*dpr)/dpr;
-    const left = Math.floor(Math.min(s.l,s.r)*dpr)/dpr, w = Math.ceil(Math.max(s.l,s.r)*dpr)/dpr - left;
+    const left = Math.min(s.l,s.r), w = Math.abs(s.r-s.l);
     if(w <= 0) continue;
-    const top = snap(H/2-PH*s.p/2), h = snap(PH*s.p);
+    const h = PH*s.p, top = (H-h)/2;
     const uRaw = front ? s.i/STRIPS : 1-(s.i+1)/STRIPS;
     if(img){
       const sw = Math.max(1, img.width/STRIPS);
       const sx = clamp(uRaw*img.width, 0, Math.max(0, img.width - sw));
-      g.drawImage(img, sx, 0, sw, img.height, left, top, w, h);
+      g.drawImage(img, sx, 0, sw, img.height, left, top, w + 0.6, h);
     }
-    else { g.fillStyle = '#ddd'; g.fillRect(left, top, w, h); }
+    else { g.fillStyle = '#ddd'; g.fillRect(left, top, w + 0.6, h); }
     g.fillStyle = `rgba(0,0,0,${Math.sin(s.a)**2*.18})`;
-    g.fillRect(left, top, w, h);
+    g.fillRect(left, top, w + 0.6, h);
   }
 }
 
@@ -419,7 +418,7 @@ function tick(now){
   vel += (SPEED*(target-pos) - 2*Math.sqrt(SPEED)*vel)*dt;   // pegas tanpa pantulan
   vel = clamp(vel, -3.5, 3.5);
   pos = clamp(pos + vel*dt, 0, leaves());
-  if(Math.abs(target-pos) < .002 && Math.abs(vel) < .02){ pos = target; vel = 0; raf = 0; }
+  if(Math.abs(target-pos) < .003 && Math.abs(vel) < .03){ pos = target; vel = 0; raf = 0; }
   else raf = requestAnimationFrame(tick);
   draw();
 }
