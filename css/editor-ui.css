@@ -138,3 +138,8 @@
 /* Kontrol zoom di bar atas */
 #screen-editor .zoom-controls { display:flex; gap:6px; margin-right:6px; padding-right:12px; border-right:1px solid var(--ui-line); }
 #screen-editor .zoom-controls svg { width:17px; height:17px; }
+
+/* Pastikan panel layers dan ruler menempel rapat tanpa celah di bawah top bar */
+#screen-editor .layers-panel { top: 49px; border-right-width: 1px !important; }
+#screen-editor .layers-panel > :first-child { border-bottom-width: 1px !important; }
+#screen-editor .ruler-corner { border-right-color: var(--ui-line) !important; border-bottom-color: var(--ui-line) !important; }

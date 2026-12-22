@@ -840,13 +840,13 @@
       /* Left Docked Permanent Layers Panel */
       .layers-panel {
         position: absolute;
-        top: 52px;
+        top: 49px;
         left: 0;
         right: auto;
         bottom: 0;
         width: 240px;
         background: #0a0a0f;
-        border-right: 1.5px solid rgba(255, 255, 255, 0.15);
+        border-right: 1px solid rgba(255, 255, 255, 0.15);
         border-left: none;
         display: flex;
         flex-direction: column;
@@ -859,7 +859,7 @@
         align-items: center;
         justify-content: space-between;
         padding: 0 12px;
-        border-bottom: 1.5px solid rgba(255, 255, 255, 0.12);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         background: #0e0e14;
         flex-shrink: 0;
       }

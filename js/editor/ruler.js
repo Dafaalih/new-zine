@@ -65,33 +65,44 @@
 
     if (!stageScroll || !stage || !topCv || !leftCv || !corner) return;
 
-    const topH = editorTop ? editorTop.offsetHeight : 52;
+    const editorRect = editor.getBoundingClientRect();
     const scrollRect = stageScroll.getBoundingClientRect();
     const stageRect = stage.getBoundingClientRect();
+    const topH = editorTop
+      ? Math.floor(editorTop.getBoundingClientRect().bottom - editorRect.top)
+      : Math.floor(scrollRect.top - editorRect.top);
 
     const RULER_SIZE = 22; // 22px width / height
 
-    // Account for layers panel width so rulers sit to the right of it
+    // Align layers panel and rulers seamlessly right under editor-top
     const layersPanel = document.querySelector('#layers-panel');
-    const LP_W = (layersPanel && layersPanel.offsetParent !== null) ? layersPanel.offsetWidth : 0;
+    const lpOpen = Boolean(layersPanel && layersPanel.offsetParent !== null);
+    if (layersPanel) {
+      layersPanel.style.top = topH + 'px';
+    }
+    const lpRight = lpOpen
+      ? Math.floor(layersPanel.getBoundingClientRect().right - editorRect.left)
+      : Math.floor(scrollRect.left - editorRect.left);
+    const LP_W = lpOpen
+      ? Math.max(0, lpRight - Math.floor(scrollRect.left - editorRect.left))
+      : 0;
 
-    // Align ruler elements to the right of the layers panel
     corner.style.top = topH + 'px';
-    corner.style.left = Math.round(scrollRect.left + LP_W) + 'px';
+    corner.style.left = lpRight + 'px';
     corner.style.width = RULER_SIZE + 'px';
     corner.style.height = RULER_SIZE + 'px';
 
     topCv.style.top = topH + 'px';
-    topCv.style.left = Math.round(scrollRect.left + LP_W + RULER_SIZE) + 'px';
+    topCv.style.left = (lpRight + RULER_SIZE) + 'px';
 
     leftCv.style.top = (topH + RULER_SIZE) + 'px';
-    leftCv.style.left = Math.round(scrollRect.left + LP_W) + 'px';
+    leftCv.style.left = lpRight + 'px';
 
     const dpr = window.devicePixelRatio || 1;
-    const topW = Math.max(10, Math.floor(scrollRect.width - RULER_SIZE - LP_W) - 1);
+    const topW = Math.max(10, Math.ceil(scrollRect.width - RULER_SIZE - LP_W));
     const topHeight = RULER_SIZE;
     const leftW = RULER_SIZE;
-    const leftH = Math.max(10, Math.floor(scrollRect.height - RULER_SIZE) - 1);
+    const leftH = Math.max(10, Math.ceil(scrollRect.height - RULER_SIZE));
 
     if (topCv.width !== Math.round(topW * dpr) || topCv.height !== Math.round(topHeight * dpr)) {
       topCv.width = Math.round(topW * dpr);
@@ -266,11 +277,18 @@
 
     window.addEventListener('resize', scheduleRulerDraw);
 
-    // Redraw after canvas changes
+    // Redraw after canvas, header, or panel changes
     const observer = new MutationObserver(scheduleRulerDraw);
     const stage = document.querySelector('#stage');
     if (stage) {
       observer.observe(stage, { attributes: true, childList: true, subtree: true });
+    }
+    const editor = document.querySelector('#screen-editor');
+    const editorTop = editor ? editor.querySelector('.editor-top') : null;
+    if (editor && window.ResizeObserver) {
+      const ro = new ResizeObserver(scheduleRulerDraw);
+      ro.observe(editor);
+      if (editorTop) ro.observe(editorTop);
     }
 
     // Redraw periodically only when editor screen is active
