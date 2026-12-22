@@ -638,8 +638,9 @@
         break;
       }
       case 'canvas-paste': {
-        const keyEvent = new KeyboardEvent('keydown', { key: 'v', code: 'KeyV', ctrlKey: true, bubbles: true });
-        window.dispatchEvent(keyEvent);
+        if (app.pasteClipboard) {
+          app.pasteClipboard({ allowAsyncClipboard: true });
+        }
         break;
       }
       case 'canvas-select-all': {

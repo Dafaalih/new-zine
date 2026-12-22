@@ -198,6 +198,8 @@ const state = {
   busy: false,
   crop: null,
   clipboard: null,
+  clipboardToken: null,
+  clipboardPasteCount: 0,
   guides: true,
   safeArea: false,
   doodleMode: false,
@@ -871,7 +873,7 @@ window.addEventListener('resize', () => {
   window.addEventListener('keydown', e => {
     if (e.code === 'Space' && !e.repeat) {
       const activeEl = document.activeElement;
-      const typing = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable);
+      const typing = isTypingTarget(activeEl);
       if (!typing) {
         isSpaceDown = true;
         sc.classList.add('is-panning');
@@ -1765,6 +1767,8 @@ function openEditor(moodId) {
   state.mood = moodId || null;
   state.theme = themeFromMood(state.mood);
   state.clipboard = null;
+  state.clipboardToken = null;
+  state.clipboardPasteCount = 0;
   state.crop = null;
   zoom = 1;
   state.active = 0;
@@ -3465,40 +3469,139 @@ function addShape(kind) {
   refreshProps();
 }
 
+function serializeCanvasObject(o) {
+  const json = o.toObject(['selectable', 'evented'].concat(TEXT_PROPS));
+  delete json.id;
+  delete json.clipPath;
+
+  if (o.group && o.group.type === 'activeSelection' && typeof o.calcTransformMatrix === 'function') {
+    const grp = o.group;
+    const isSimpleGroup = !grp.angle && !grp.skewX && !grp.skewY && !grp.flipX && !grp.flipY &&
+      Math.abs((grp.scaleX || 1) - 1) < 1e-6 && Math.abs((grp.scaleY || 1) - 1) < 1e-6;
+    if (isSimpleGroup && typeof o.getCenterPoint === 'function') {
+      const worldCenter = fabric.util.transformPoint(o.getCenterPoint(), grp.calcTransformMatrix());
+      json._worldCenterX = worldCenter.x;
+      json._worldCenterY = worldCenter.y;
+    } else {
+      const opt = fabric.util.qrDecompose(o.calcTransformMatrix());
+      let sx = opt.scaleX;
+      let sy = opt.scaleY;
+      let fx = false;
+      let fy = false;
+      if (sx < 0) { fx = true; sx = -sx; }
+      if (sy < 0) { fy = true; sy = -sy; }
+      json.angle = opt.angle;
+      json.scaleX = sx;
+      json.scaleY = sy;
+      json.skewX = opt.skewX;
+      json.skewY = opt.skewY;
+      json.flipX = fx;
+      json.flipY = fy;
+      json._worldCenterX = opt.translateX;
+      json._worldCenterY = opt.translateY;
+    }
+  }
+  return json;
+}
+
+function addEnlivenedClipboardObjects(c, rawItems, offset, options) {
+  if (!c || !rawItems || !rawItems.length) return;
+  const opts = options || {};
+  const added = [];
+  let pending = rawItems.length;
+
+  rawItems.forEach(srcJson => {
+    let jsonCopy;
+    try {
+      jsonCopy = JSON.parse(JSON.stringify(srcJson));
+    } catch (err) {
+      if (--pending === 0) finish();
+      return;
+    }
+
+    const hasWorldCenter = typeof jsonCopy._worldCenterX === 'number' && typeof jsonCopy._worldCenterY === 'number';
+    const worldCenterX = jsonCopy._worldCenterX;
+    const worldCenterY = jsonCopy._worldCenterY;
+    delete jsonCopy._worldCenterX;
+    delete jsonCopy._worldCenterY;
+    delete jsonCopy.id;
+    delete jsonCopy.clipPath;
+
+    fabric.util.enlivenObjects([jsonCopy], objs => {
+      (objs || []).forEach(o => {
+        if (!o) return;
+        o.set({
+          evented: true,
+          selectable: true
+        });
+        if (hasWorldCenter) {
+          o.setPositionByOrigin(
+            new fabric.Point(worldCenterX + offset, worldCenterY + offset),
+            'center',
+            'center'
+          );
+        } else {
+          o.set({
+            left: (o.left || 0) + offset,
+            top: (o.top || 0) + offset
+          });
+        }
+        o.setCoords();
+        c.add(o);
+        if (state.format === 'zine8') {
+          updateObjectClip(o);
+        }
+        if (o.type === 'textbox' || o.type === 'i-text' || o.type === 'text') {
+          if (o.rawText === undefined) o.rawText = o.text || '';
+          const hasTextPanelFmt = (o.textCase && o.textCase !== 'none') ||
+            (o.listStyle && o.listStyle !== 'none') ||
+            Number(o.paraSpacing) > 0 ||
+            o.truncate ||
+            (o.wrapStyle && o.wrapStyle !== 'auto') ||
+            (o.vertTrim && o.vertTrim !== 'standard');
+          if (hasTextPanelFmt && window.renderText) {
+            try { window.renderText(o); } catch (err) { /* noop */ }
+          }
+        }
+        if (o.type === 'image' && (o.adjustments || o.effects)) {
+          if (window.ZineAdjustments) window.ZineAdjustments.applyAdjustments(o);
+          else if (window.ZineEffects) window.ZineEffects.applyEffects(o);
+        }
+        o.setCoords();
+        added.push(o);
+      });
+      if (--pending === 0) finish();
+    });
+  });
+
+  function finish() {
+    if (!added.length) return;
+    c.discardActiveObject();
+    if (added.length === 1) {
+      c.setActiveObject(added[0]);
+    } else if (added.length > 1) {
+      const sel = new fabric.ActiveSelection(added, { canvas: c });
+      c.setActiveObject(sel);
+      sel.setCoords();
+    }
+    c.requestRenderAll();
+    refreshProps();
+    if (window.ZineLayers && typeof window.ZineLayers.render === 'function') {
+      window.ZineLayers.render();
+    }
+    markChange();
+    if (opts.toastMsg) toast(opts.toastMsg);
+  }
+}
+
 function duplicateSelection() {
   const c = activeCanvas();
   if (!c) return;
   const objs = c.getActiveObjects();
   if (!objs.length) { toast('select something first'); return; }
 
-  const clones = [];
-  let pending = objs.length;
-
-  objs.forEach(o => {
-    o.clone(cl => {
-      if (cl) {
-        cl.set({
-          left: (o.left || 0) + 18,
-          top: (o.top || 0) + 18,
-          evented: true,
-          selectable: true
-        });
-        cl.setCoords();
-        c.add(cl);
-        clones.push(cl);
-      }
-      if (--pending === 0) finish();
-    }, ['selectable', 'evented']);
-  });
-
-  function finish() {
-    c.discardActiveObject();
-    if (clones.length === 1) c.setActiveObject(clones[0]);
-    else if (clones.length > 1) c.setActiveObject(new fabric.ActiveSelection(clones, { canvas: c }));
-    c.requestRenderAll();
-    refreshProps();
-    markChange();
-  }
+  const serialized = objs.map(serializeCanvasObject);
+  addEnlivenedClipboardObjects(c, serialized, 18);
 }
 
 function groupSelection() {
@@ -3637,48 +3740,165 @@ function deleteSelection() {
   markChange();
 }
 
-function copySelection() {
+function copySelection(options) {
+  const opts = options || {};
   const c = activeCanvas();
-  if (!c) return;
+  if (!c) return false;
   const objs = c.getActiveObjects();
-  if (!objs.length) { toast('select something first'); return; }
-  state.clipboard = objs.map(o => o.toObject(['selectable', 'evented'].concat(TEXT_PROPS)));
-  toast('copied');
+  if (!objs.length) {
+    if (!opts.silent) toast('select something first');
+    return false;
+  }
+  state.clipboard = objs.map(serializeCanvasObject);
+  state.clipboardPasteCount = 0;
+  state.clipboardToken = 'zine-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  if (!opts.silent) toast('copied');
+  return true;
 }
 
-function pasteClipboard() {
+function cutSelection() {
+  const c = activeCanvas();
+  if (!c) return false;
+  const objs = c.getActiveObjects();
+  if (!objs.length) { toast('select something first'); return false; }
+  if (!copySelection({ silent: true })) return false;
+  objs.forEach(o => c.remove(o));
+  c.discardActiveObject();
+  c.requestRenderAll();
+  hideProps();
+  if (window.ZineLayers && typeof window.ZineLayers.render === 'function') {
+    window.ZineLayers.render();
+  }
+  markChange();
+  toast('cut');
+  return true;
+}
+
+function selectAllCanvasObjects() {
   const c = activeCanvas();
   if (!c) return;
-  if (!state.clipboard || !state.clipboard.length) return;
-
-  const added = [];
-  let pending = state.clipboard.length;
-
-  state.clipboard.forEach(json => {
-    fabric.util.enlivenObjects([json], objs => {
-      (objs || []).forEach(o => {
-        o.set({
-          left: (o.left || 0) + 18,
-          top: (o.top || 0) + 18,
-          evented: true,
-          selectable: true
-        });
-        o.setCoords();
-        c.add(o);
-        added.push(o);
-      });
-      if (--pending === 0) finish();
-    });
+  const selectableObjs = c.getObjects().filter(o => {
+    if (!o || o.selectable === false) return false;
+    if (o._isTextureOverlay) return false;
+    if (o.name && (o.name.startsWith('frame-') || o.name.startsWith('guide-') || o.name.startsWith('snap-'))) return false;
+    return true;
   });
-
-  function finish() {
-    c.discardActiveObject();
-    if (added.length === 1) c.setActiveObject(added[0]);
-    else if (added.length > 1) c.setActiveObject(new fabric.ActiveSelection(added, { canvas: c }));
-    c.requestRenderAll();
-    refreshProps();
-    markChange();
+  if (!selectableObjs.length) { toast('canvas is empty'); return; }
+  c.discardActiveObject();
+  if (selectableObjs.length === 1) {
+    c.setActiveObject(selectableObjs[0]);
+  } else {
+    c.setActiveObject(new fabric.ActiveSelection(selectableObjs, { canvas: c }));
   }
+  c.requestRenderAll();
+  refreshProps();
+  if (window.ZineLayers && typeof window.ZineLayers.render === 'function') {
+    window.ZineLayers.render();
+  }
+}
+
+function addPastedText(text) {
+  const c = activeCanvas();
+  if (!c) return false;
+  const clean = String(text || '').replace(/\r\n/g, '\n').trim();
+  if (!clean) return false;
+
+  let cx = state.pageW / 2;
+  let cy = state.pageH / 2;
+  let maxW = Math.min(state.pageW * 0.75, 360);
+  let fs = Math.round(state.pageH * 0.065);
+
+  if (state.format === 'zine8') {
+    const targetFrame = (c.getActiveObject() ? getFrameForObject(c.getActiveObject()) : null)
+      || (state.activeFrameId ? ZINE8_FRAMES.find(x => x.id === state.activeFrameId) : null)
+      || ZINE8_FRAMES.find(x => x.id === 'cover') || ZINE8_FRAMES[1];
+    cx = targetFrame.col * SHEET.FW + SHEET.FW / 2;
+    cy = targetFrame.row * SHEET.FH + SHEET.FH / 2;
+    maxW = Math.min(SHEET.FW * 0.8, 360);
+    fs = 24;
+  }
+
+  const t = new fabric.Textbox(clean, {
+    left: cx,
+    top: cy,
+    originX: 'center',
+    originY: 'center',
+    width: maxW,
+    fontFamily: fq(state.theme.titleFont),
+    fontSize: fs,
+    fill: state.theme.ink || '#000000',
+    textAlign: 'center',
+    charSpacing: 0,
+    lineHeight: 1.1
+  });
+  c.add(t);
+  t.setCoords();
+  c.setActiveObject(t);
+  c.requestRenderAll();
+  refreshProps();
+  if (window.ZineLayers && typeof window.ZineLayers.render === 'function') {
+    window.ZineLayers.render();
+  }
+  markChange();
+  toast('pasted text');
+  return true;
+}
+
+async function pasteFromNavigatorClipboard() {
+  if (!navigator.clipboard) return false;
+  try {
+    if (typeof navigator.clipboard.read === 'function') {
+      const items = await navigator.clipboard.read();
+      const imageFiles = [];
+      let plainText = '';
+      for (const item of items) {
+        const imgType = item.types.find(t => t.indexOf('image/') === 0);
+        if (imgType) {
+          const blob = await item.getType(imgType);
+          if (blob) imageFiles.push(blob);
+        } else if (!plainText && item.types.includes('text/plain')) {
+          const blob = await item.getType('text/plain');
+          if (blob) plainText = await blob.text();
+        }
+      }
+      if (imageFiles.length) {
+        await addImageFiles(imageFiles);
+        toast('pasted image');
+        return true;
+      }
+      if (plainText && addPastedText(plainText)) {
+        return true;
+      }
+    } else if (typeof navigator.clipboard.readText === 'function') {
+      const text = await navigator.clipboard.readText();
+      if (text && addPastedText(text)) return true;
+    }
+  } catch (err) {
+    /* Clipboard read permission unavailable outside paste event */
+  }
+  return false;
+}
+
+function pasteClipboard(options) {
+  const opts = options || {};
+  const c = activeCanvas();
+  if (!c) return;
+  if (!state.clipboard || !state.clipboard.length) {
+    if (opts.allowAsyncClipboard) {
+      pasteFromNavigatorClipboard().then(ok => {
+        if (!ok) toast('clipboard is empty');
+      });
+    } else if (!opts.silentEmpty) {
+      toast('clipboard is empty');
+    }
+    return;
+  }
+
+  state.clipboardPasteCount = (state.clipboardPasteCount || 0) + 1;
+  const stepIndex = ((state.clipboardPasteCount - 1) % 8) + 1;
+  const offset = 18 * stepIndex;
+
+  addEnlivenedClipboardObjects(c, state.clipboard, offset);
 }
 
 async function addImageFiles(files) {
@@ -4753,37 +4973,191 @@ function saveProjectFile() {
    KEYBOARD + BOOT + TOOLBAR BIND
    ============================================================ */
 function isTypingTarget(el) {
-  if (!el) return false;
+  if (!el || !el.tagName) return false;
+  if (el.isContentEditable) return true;
   const tag = el.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  if (tag === 'TEXTAREA') {
+    if (el.closest && el.closest('.canvas-container')) {
+      const c = activeCanvas();
+      const activeObj = c ? c.getActiveObject() : null;
+      return !!(activeObj && activeObj.isEditing);
+    }
+    return true;
+  }
+  if (tag === 'INPUT') {
+    const type = (el.type || 'text').toLowerCase();
+    return ['text', 'number', 'search', 'email', 'url', 'password', 'tel'].includes(type);
+  }
+  return false;
 }
 
-window.addEventListener('keydown', e => {
-  if (!screens.editor.classList.contains('active')) return;
-  if (!state.pages.length) return;
+function isEditorShortcutActive() {
+  return screens.editor.classList.contains('active') && state.pages.length > 0;
+}
 
-  const typing = isTypingTarget(e.target);
+function getSelectedTextForClipboard() {
+  const c = activeCanvas();
+  if (!c) return '';
+  const texts = c.getActiveObjects()
+    .filter(o => o && (o.type === 'textbox' || o.type === 'i-text' || o.type === 'text') && o.text)
+    .map(o => o.text);
+  return texts.join('\n');
+}
+
+let pendingShortcutPasteTimer = null;
+let lastInternalCopyAt = 0;
+let lastExternalBlurAt = 0;
+let lastInternalPlainText = '';
+let lastClipboardSyncedToOS = false;
+
+window.addEventListener('blur', () => {
+  lastExternalBlurAt = Date.now();
+});
+
+function syncTextToSystemClipboard(text) {
+  lastClipboardSyncedToOS = false;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(text || '')
+      .then(() => { lastClipboardSyncedToOS = true; })
+      .catch(() => { lastClipboardSyncedToOS = false; });
+  }
+}
+
+window.addEventListener('copy', e => {
+  if (!isEditorShortcutActive() || state.mode === 'preview') return;
+  const sel = window.getSelection ? window.getSelection() : null;
+  if (isTypingTarget(e.target) || isTypingTarget(document.activeElement) || (sel && !sel.isCollapsed)) {
+    lastInternalCopyAt = 0;
+    lastClipboardSyncedToOS = false;
+    return;
+  }
+  if (!copySelection()) return;
+  lastInternalCopyAt = Date.now();
+  lastInternalPlainText = getSelectedTextForClipboard();
+  lastClipboardSyncedToOS = true;
+  if (e.clipboardData) {
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', lastInternalPlainText);
+  }
+});
+
+window.addEventListener('cut', e => {
+  if (!isEditorShortcutActive() || state.mode === 'preview') return;
+  const sel = window.getSelection ? window.getSelection() : null;
+  if (isTypingTarget(e.target) || isTypingTarget(document.activeElement) || (sel && !sel.isCollapsed)) {
+    lastInternalCopyAt = 0;
+    lastClipboardSyncedToOS = false;
+    return;
+  }
+  if (!cutSelection()) return;
+  lastInternalCopyAt = Date.now();
+  lastInternalPlainText = getSelectedTextForClipboard();
+  lastClipboardSyncedToOS = true;
+  if (e.clipboardData) {
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', lastInternalPlainText);
+  }
+});
+
+window.addEventListener('paste', async e => {
+  if (!isEditorShortcutActive() || state.mode === 'preview') return;
+  if (isTypingTarget(e.target) || isTypingTarget(document.activeElement)) return;
+
+  if (pendingShortcutPasteTimer) {
+    clearTimeout(pendingShortcutPasteTimer);
+    pendingShortcutPasteTimer = null;
+  }
+
+  const dt = e.clipboardData;
+  if (!dt) return;
+
+  e.preventDefault();
+
+  const hasInternalClipboard = Boolean(state.clipboard && state.clipboard.length);
+  const copiedExternallyAfterInternal = lastExternalBlurAt > lastInternalCopyAt;
+
+  const imageFiles = [];
+  if (dt.items && dt.items.length) {
+    for (let i = 0; i < dt.items.length; i++) {
+      const item = dt.items[i];
+      if (item.kind === 'file' && item.type && item.type.indexOf('image/') === 0) {
+        const f = item.getAsFile();
+        if (f) imageFiles.push(f);
+      }
+    }
+  } else if (dt.files && dt.files.length) {
+    for (let i = 0; i < dt.files.length; i++) {
+      if (dt.files[i].type && dt.files[i].type.indexOf('image/') === 0) {
+        imageFiles.push(dt.files[i]);
+      }
+    }
+  }
+
+  const plainText = dt.getData('text/plain') || '';
+  const hasNewExternalText = Boolean(plainText.trim()) && (
+    !hasInternalClipboard ||
+    (plainText !== lastInternalPlainText && (copiedExternallyAfterInternal || lastClipboardSyncedToOS || lastInternalCopyAt === 0))
+  );
+  const hasNewExternalImage = imageFiles.length > 0 && (
+    !hasInternalClipboard ||
+    copiedExternallyAfterInternal ||
+    lastClipboardSyncedToOS ||
+    lastInternalCopyAt === 0
+  );
+
+  // Prefer internal Fabric objects when internal copy ran more recently than external changes.
+  if (hasInternalClipboard && !hasNewExternalImage && !hasNewExternalText) {
+    pasteClipboard();
+    return;
+  }
+
+  if (hasNewExternalImage) {
+    await addImageFiles(imageFiles);
+    toast('pasted image');
+    return;
+  }
+
+  if (hasNewExternalText) {
+    addPastedText(plainText);
+    return;
+  }
+
+  if (hasInternalClipboard) {
+    pasteClipboard();
+    return;
+  }
+
+  toast('clipboard is empty');
+});
+
+window.addEventListener('keydown', e => {
+  if (!isEditorShortcutActive()) return;
+
+  const target = e.target;
+  const typing = isTypingTarget(target);
+  const isSelectEl = target && target.tagName === 'SELECT';
   const mod = e.ctrlKey || e.metaKey;
   const key = (e.key || '').toLowerCase();
+  const code = e.code || '';
 
-  if (mod && key === 'z') {
-    if (typing && !e.target.closest('.canvas-container')) return;
+  if (mod && (key === 'z' || code === 'KeyZ')) {
+    if (typing && !(target.closest && target.closest('.canvas-container'))) return;
     e.preventDefault();
     if (e.shiftKey) redo(); else undo();
     return;
   }
-  if (mod && key === 'y') {
-    if (typing && !e.target.closest('.canvas-container')) return;
+  if (mod && (key === 'y' || code === 'KeyY')) {
+    if (typing && !(target.closest && target.closest('.canvas-container'))) return;
     e.preventDefault();
     redo();
     return;
   }
-  if (mod && key === 'b') {
+  if (mod && (key === 'b' || code === 'KeyB')) {
     e.preventDefault();
     window.ZineFlipbook?.open?.();
     return;
   }
-  if (mod && e.shiftKey && key === 's') {
+  if (mod && e.shiftKey && (key === 's' || code === 'KeyS')) {
     e.preventDefault();
     state.snap = !state.snap;
     toast(state.snap ? 'Magnetic Guides: ON' : 'Magnetic Guides: OFF');
@@ -4792,8 +5166,14 @@ window.addEventListener('keydown', e => {
   if (state.mode === 'preview') return;
   if (typing) return;
 
+  // Release focus from non-text sidebar controls (sliders, color inputs, dropdowns, buttons)
+  // so clipboard events and canvas shortcuts don't get swallowed by sidebar widgets.
+  if ((mod || key === 'delete' || key === 'backspace') && target && target !== document.body && !(target.closest && target.closest('.canvas-container'))) {
+    if (typeof target.blur === 'function') target.blur();
+  }
+
   // Nudge selected object with Arrow keys (1px, or 10px with Shift)
-  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+  if (!isSelectEl && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
     const c = activeCanvas();
     const activeObj = c ? c.getActiveObject() : null;
     if (activeObj && !activeObj.isEditing) {
@@ -4808,10 +5188,46 @@ window.addEventListener('keydown', e => {
     }
   }
 
-  if (mod && key === 'c') { e.preventDefault(); copySelection(); return; }
-  if (mod && key === 'v') { e.preventDefault(); pasteClipboard(); return; }
-  if (mod && key === 'd') { e.preventDefault(); duplicateSelection(); return; }
-  if (mod && key === 'g') {
+  if (mod && !e.altKey && (key === 'a' || code === 'KeyA')) {
+    e.preventDefault();
+    selectAllCanvasObjects();
+    return;
+  }
+  if (mod && !e.altKey && (key === 'c' || code === 'KeyC')) {
+    e.preventDefault();
+    if (copySelection()) {
+      lastInternalCopyAt = Date.now();
+      lastInternalPlainText = getSelectedTextForClipboard();
+      syncTextToSystemClipboard(lastInternalPlainText);
+    }
+    return;
+  }
+  if (mod && !e.altKey && (key === 'x' || code === 'KeyX')) {
+    e.preventDefault();
+    lastInternalPlainText = getSelectedTextForClipboard();
+    if (cutSelection()) {
+      lastInternalCopyAt = Date.now();
+      syncTextToSystemClipboard(lastInternalPlainText);
+    }
+    return;
+  }
+  if (mod && !e.altKey && (key === 'v' || code === 'KeyV')) {
+    if (!e.isTrusted) {
+      e.preventDefault();
+      pasteClipboard();
+      return;
+    }
+    // Let native 'paste' event fire cleanly to read OS screenshots/text if newly copied;
+    // safety fallback runs only if the browser suppresses the native 'paste' event.
+    if (pendingShortcutPasteTimer) clearTimeout(pendingShortcutPasteTimer);
+    pendingShortcutPasteTimer = setTimeout(() => {
+      pendingShortcutPasteTimer = null;
+      pasteClipboard();
+    }, 100);
+    return;
+  }
+  if (mod && !e.altKey && (key === 'd' || code === 'KeyD')) { e.preventDefault(); duplicateSelection(); return; }
+  if (mod && !e.altKey && (key === 'g' || code === 'KeyG')) {
     e.preventDefault();
     if (e.shiftKey) {
       ungroupSelection();
@@ -5032,6 +5448,10 @@ window.ZineApp = {
   saveNow: saveNow,
   openEditor: openEditor,
   duplicateSelection: duplicateSelection,
+  copySelection: copySelection,
+  cutSelection: cutSelection,
+  pasteClipboard: pasteClipboard,
+  selectAllCanvasObjects: selectAllCanvasObjects,
   deleteSelection: deleteSelection,
   rotate180: rotate180,
   applyLayer: applyLayer,
