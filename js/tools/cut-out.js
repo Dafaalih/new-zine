@@ -12,12 +12,14 @@
     '4:5': { id: '4:5', W: 1080, H: 1350, cssAspect: '4 / 5', maxW: '360px' },
     '1:1': { id: '1:1', W: 1080, H: 1080, cssAspect: '1 / 1', maxW: '380px' },
     '9:16': { id: '9:16', W: 1080, H: 1920, cssAspect: '9 / 16', maxW: '290px' },
-    '16:9': { id: '16:9', W: 1920, H: 1080, cssAspect: '16 / 9', maxW: '520px' }
+    '16:9': { id: '16:9', W: 1920, H: 1080, cssAspect: '16 / 9', maxW: '520px' },
+    '4:3': { id: '4:3', W: 1440, H: 1080, cssAspect: '4 / 3', maxW: '460px' }
   };
 
   const state = {
     ratio: '3:4',
     layout: 'stacked', // 'stacked' | 'side-by-side'
+    splitPct: 50,      // 15..85 (% position of split boundary)
     swapped: false,    // false: photo top/left, color bottom/right
     color: '#211DF0',
     shape: 'stars',    // 'stars' | 'starburst' | 'squares' | 'circles' | 'hearts' | 'sparkles' | 'constellation'
@@ -63,16 +65,21 @@
     return RATIOS[state.ratio] || RATIOS['3:4'];
   }
 
+  function getSplitPct() {
+    return Math.max(15, Math.min(85, Math.round(Number(state.splitPct) || 50)));
+  }
+
   function getHalves(W, H) {
+    const pct = getSplitPct();
     let firstRect, secondRect;
     if (state.layout === 'side-by-side') {
-      const halfW = Math.floor(W / 2);
-      firstRect = { x: 0, y: 0, w: halfW, h: H };
-      secondRect = { x: halfW, y: 0, w: W - halfW, h: H };
+      const splitX = Math.max(1, Math.min(W - 1, Math.round((W * pct) / 100)));
+      firstRect = { x: 0, y: 0, w: splitX, h: H };
+      secondRect = { x: splitX, y: 0, w: W - splitX, h: H };
     } else {
-      const halfH = Math.floor(H / 2);
-      firstRect = { x: 0, y: 0, w: W, h: halfH };
-      secondRect = { x: 0, y: halfH, w: W, h: H - halfH };
+      const splitY = Math.max(1, Math.min(H - 1, Math.round((H * pct) / 100)));
+      firstRect = { x: 0, y: 0, w: W, h: splitY };
+      secondRect = { x: 0, y: splitY, w: W, h: H - splitY };
     }
     return state.swapped
       ? { colorRect: firstRect, photoRect: secondRect }
@@ -305,23 +312,26 @@
     ctx.clearRect(0, 0, W, H);
 
     const { photoRect, colorRect } = getHalves(W, H);
-    const halfW = photoRect.w;
-    const halfH = photoRect.h;
     const baseScale = Math.min(W, H) / 1080;
 
-    // Build shared single-source-of-truth stencil mask
-    buildHalfMask(halfW, halfH, baseScale, limitCount);
+    // Build undistorted stencil mask matched to the Photo Half dimensions
+    buildHalfMask(photoRect.w, photoRect.h, baseScale, limitCount);
 
     // Prepare solid color mask overlay for the Photo Half
-    tintedMaskCv.width = halfW;
-    tintedMaskCv.height = halfH;
+    tintedMaskCv.width = photoRect.w;
+    tintedMaskCv.height = photoRect.h;
     const tctx = tintedMaskCv.getContext('2d');
-    tctx.clearRect(0, 0, halfW, halfH);
+    tctx.clearRect(0, 0, photoRect.w, photoRect.h);
     tctx.fillStyle = state.color;
-    tctx.fillRect(0, 0, halfW, halfH);
+    tctx.fillRect(0, 0, photoRect.w, photoRect.h);
     tctx.globalCompositeOperation = 'destination-in';
     tctx.drawImage(maskCv, 0, 0);
     tctx.globalCompositeOperation = 'source-over';
+
+    // Build matching undistorted stencil mask at the Color Half dimensions (prevents stretching on asymmetric splits)
+    if (colorRect.w !== photoRect.w || colorRect.h !== photoRect.h) {
+      buildHalfMask(colorRect.w, colorRect.h, baseScale, limitCount);
+    }
 
     // Prepare cropped-photo cutouts for the Color Half
     photoCutCv.width = colorRect.w;
@@ -330,7 +340,7 @@
     pctx.clearRect(0, 0, colorRect.w, colorRect.h);
     drawCroppedPhoto(pctx, { x: 0, y: 0, w: colorRect.w, h: colorRect.h }, state.crop);
     pctx.globalCompositeOperation = 'destination-in';
-    pctx.drawImage(maskCv, 0, 0, colorRect.w, colorRect.h);
+    pctx.drawImage(maskCv, 0, 0);
     pctx.globalCompositeOperation = 'source-over';
 
     // 1. Render Photo Half (Cropped Photo + Solid Color Cutouts matching mask)
@@ -354,16 +364,16 @@
 
     // 3. Fold line crease between halves
     if (state.showFoldLine) {
+      const splitX = state.swapped ? colorRect.w : photoRect.w;
+      const splitY = state.swapped ? colorRect.h : photoRect.h;
       ctx.save();
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
       ctx.lineWidth = Math.max(2, Math.round(W * 0.002));
       ctx.beginPath();
       if (state.layout === 'side-by-side') {
-        const splitX = Math.floor(W / 2);
         ctx.moveTo(splitX, 0);
         ctx.lineTo(splitX, H);
       } else {
-        const splitY = Math.floor(H / 2);
         ctx.moveTo(0, splitY);
         ctx.lineTo(W, splitY);
       }
@@ -373,13 +383,11 @@
       ctx.lineWidth = 1;
       ctx.beginPath();
       if (state.layout === 'side-by-side') {
-        const splitX = Math.floor(W / 2) + 1.5;
-        ctx.moveTo(splitX, 0);
-        ctx.lineTo(splitX, H);
+        ctx.moveTo(splitX + 1.5, 0);
+        ctx.lineTo(splitX + 1.5, H);
       } else {
-        const splitY = Math.floor(H / 2) + 1.5;
-        ctx.moveTo(0, splitY);
-        ctx.lineTo(W, splitY);
+        ctx.moveTo(0, splitY + 1.5);
+        ctx.lineTo(W, splitY + 1.5);
       }
       ctx.stroke();
       ctx.restore();
@@ -429,8 +437,10 @@
 
     const hintEl = document.getElementById('cutout-stage-hint');
     if (hintEl) {
+      const pct = getSplitPct();
       const modeLabel = state.layout === 'side-by-side' ? 'side by side' : 'stacked';
-      hintEl.textContent = `draw on either side (mirrored) · ${modeLabel} saves at ${cfg.W} × ${cfg.H}`;
+      const splitInfo = pct === 50 ? modeLabel : `${modeLabel} ${pct}/${100 - pct}`;
+      hintEl.textContent = `draw on either side (mirrored) · ${splitInfo} saves at ${cfg.W} × ${cfg.H}`;
     }
 
     renderToCanvas(canvasEl, false);
@@ -625,8 +635,8 @@
       ph = 300;
       pw = ph * halfAspect;
     }
-    pw = Math.round(pw);
-    ph = Math.round(ph);
+    pw = Math.max(40, Math.round(pw));
+    ph = Math.max(40, Math.round(ph));
 
     vp.style.width = pw + 'px';
     vp.style.height = ph + 'px';
@@ -1318,6 +1328,32 @@
     document.getElementById('btn-cutout-swap')?.addEventListener('click', () => {
       state.swapped = !state.swapped;
       render();
+    });
+
+    // Split ratio slider & presets
+    const splitSlider = document.getElementById('co-range-split');
+    const splitVal = document.getElementById('val-co-split');
+    const splitPresetBtns = document.querySelectorAll('#co-split-presets [data-co-split]');
+
+    function applySplitPct(val) {
+      const clamped = Math.max(15, Math.min(85, Math.round(Number(val) || 50)));
+      state.splitPct = clamped;
+      if (splitSlider) splitSlider.value = String(clamped);
+      if (splitVal) splitVal.textContent = `${clamped}% / ${100 - clamped}%`;
+      splitPresetBtns.forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.coSplit) === clamped);
+      });
+      render();
+    }
+
+    splitSlider?.addEventListener('input', e => {
+      applySplitPct(e.target.value);
+    });
+
+    splitPresetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        applySplitPct(btn.dataset.coSplit);
+      });
     });
 
     // Play actions (sprinkle, undo, restart, export modal)

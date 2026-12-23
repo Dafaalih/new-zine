@@ -117,7 +117,9 @@
       <div class="modal-content export-modal">
         <div class="modal-header">
           <h2 id="export-title">export zine</h2>
-          <button class="close-btn" data-close aria-label="close export dialog">&times;</button>
+          <button class="close-btn" data-close aria-label="close export dialog">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
         </div>
         <div class="export-body">
           <div class="export-section">
@@ -254,6 +256,7 @@
     div.querySelector('#export-quality').addEventListener('input', e => {
       exportState.jpgQuality = parseInt(e.target.value, 10);
       div.querySelector('#quality-val').textContent = exportState.jpgQuality;
+      syncQualitySliderFill(e.target);
     });
 
     // Keyboard
@@ -267,6 +270,15 @@
     });
 
     return div;
+  }
+
+  function syncQualitySliderFill(slider) {
+    if (!slider) return;
+    const min = Number(slider.min) || 50;
+    const max = Number(slider.max) || 100;
+    const val = Number(slider.value) || 92;
+    const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+    slider.style.setProperty('--fill', pct + '%');
   }
 
   function updateUI() {
@@ -295,6 +307,15 @@
     dialogEl.querySelector('#export-labels').checked = exportState.includeLabels;
     dialogEl.querySelector('#export-bleed').checked = exportState.bleed;
     dialogEl.querySelector('#export-transparent').checked = exportState.transparentBg;
+
+    // Update quality slider
+    const qSlider = dialogEl.querySelector('#export-quality');
+    const qVal = dialogEl.querySelector('#quality-val');
+    if (qSlider) {
+      qSlider.value = exportState.jpgQuality || 92;
+      syncQualitySliderFill(qSlider);
+    }
+    if (qVal) qVal.textContent = exportState.jpgQuality || 92;
 
     // Show/hide quality slider
     const qualitySec = dialogEl.querySelector('.export-quality');
@@ -884,6 +905,8 @@
      ============================================================ */
   function openDialog() {
     if (!dialogEl) createDialog();
+    const isLight = document.getElementById('screen-editor')?.classList.contains('editor-light-mode');
+    dialogEl.classList.toggle('editor-light-mode', Boolean(isLight));
     loadState();
     updateUI();
     dialogEl.classList.remove('hidden');
@@ -904,194 +927,327 @@
 
     const css = `
       #export-dialog {
+        --ui-bg: #161618;
+        --ui-panel: #1e1e21;
+        --ui-raised: #2a2a2e;
+        --ui-hover: #333338;
+        --ui-line: #323236;
+        --ui-text: #ececee;
+        --ui-muted: #9d9da4;
+        --ui-accent: #ffffff;
+        --fx-fill: #2a2a2e;
+        --fx-line: #37373c;
+        --fx-on: #55555c;
+        --fx-thumb: #e4e4e8;
         position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(0, 0, 0, 0.75);
-        backdrop-filter: blur(5px);
+        inset: 0;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
         display: flex;
         align-items: center;
         justify-content: center;
+        padding: 12px;
+        box-sizing: border-box;
         z-index: 9999;
       }
+      #export-dialog.editor-light-mode {
+        --ui-bg: #e9e9eb;
+        --ui-panel: #fbfbfc;
+        --ui-raised: #ededf0;
+        --ui-hover: #e2e2e6;
+        --ui-line: #d8d8dd;
+        --ui-text: #18181b;
+        --ui-muted: #62626a;
+        --ui-accent: #18181b;
+        --fx-fill: #ededf0;
+        --fx-line: #d8d8dd;
+        --fx-on: #ffffff;
+        --fx-thumb: #ffffff;
+        background: rgba(0, 0, 0, 0.42);
+      }
       #export-dialog.hidden { display: none; }
-      .export-modal {
-        background: #0d0d14;
-        border: 1.5px solid rgba(255, 255, 255, 0.15);
-        border-radius: 12px;
-        width: 90%;
-        max-width: 560px;
-        max-height: 90vh;
-        overflow-y: auto;
-        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
-        color: #ffffff;
+      #export-dialog,
+      #export-dialog * {
         font-family: var(--font-ui);
       }
-      .modal-header {
+      .export-modal {
+        background: var(--ui-panel);
+        border: 1px solid var(--ui-line);
+        border-radius: 10px;
+        width: 100%;
+        max-width: 520px;
+        max-height: 90dvh;
+        overflow-y: auto;
+        scrollbar-width: none;
+        box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55);
+        color: var(--ui-text);
+      }
+      .export-modal::-webkit-scrollbar { display: none; }
+      .export-modal .modal-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 16px 20px;
-        background: #13131c;
-        border-bottom: 1.5px solid rgba(255, 255, 255, 0.1);
-        border-top-left-radius: 11px;
-        border-top-right-radius: 11px;
+        padding: 14px 16px;
+        background: var(--ui-panel);
+        border-bottom: 1px solid var(--ui-line);
       }
-      .modal-header h2 {
+      .export-modal .modal-header h2 {
         margin: 0;
         font-size: 14px;
         font-weight: 700;
-        color: #ffffff;
-        letter-spacing: -0.01em;
+        color: var(--ui-text);
+        letter-spacing: 0;
         text-transform: lowercase;
       }
-      .close-btn {
-        background: none;
-        border: none;
-        font-size: 22px;
+      .export-modal .close-btn {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid var(--ui-line);
+        background: transparent;
+        color: var(--ui-text);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
-        padding: 0 6px;
-        line-height: 1;
-        color: rgba(255, 255, 255, 0.6);
-        border-radius: 4px;
-        transition: color 0.15s, background 0.15s;
+        padding: 0;
+        transition: background 0.15s ease;
       }
-      .close-btn:hover {
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.1);
+      .export-modal .close-btn:hover {
+        background: var(--ui-hover);
       }
-      .export-body { padding: 20px; }
+      .export-body {
+        padding: 14px 16px 4px;
+      }
       .export-section {
-        margin-bottom: 20px;
+        padding-bottom: 14px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid var(--ui-line);
       }
-      .section-label {
+      .export-section:last-child {
+        margin-bottom: 6px;
+        border-bottom: 0;
+      }
+      .export-modal .section-label {
         display: block;
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: lowercase;
-        letter-spacing: 0.02em;
-        margin-bottom: 8px;
-        color: rgba(255, 255, 255, 0.55);
-      }
-      .pill-group {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-      .pill-group .pill {
-        padding: 6px 14px;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 500;
-        border-radius: 999px;
-        background: #1c1c28;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        color: #ffffff;
+        text-transform: lowercase;
+        letter-spacing: 0;
+        margin-bottom: 8px;
+        color: var(--ui-text);
+      }
+      .export-modal .pill-group {
+        display: flex;
+        gap: 3px;
+        flex-wrap: wrap;
+        padding: 3px;
+        background: var(--fx-fill);
+        border: 1px solid var(--fx-line);
+        border-radius: 8px;
+      }
+      .export-modal .pill-group .pill {
+        flex: 1 1 auto;
+        min-height: 30px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 6px;
+        background: transparent;
+        border: 0;
+        color: var(--ui-muted);
         cursor: pointer;
-        transition: all 0.15s ease;
+        text-align: center;
+        transition: background 0.15s ease, color 0.15s ease;
       }
-      .pill-group .pill:hover {
-        background: #282838;
-        border-color: rgba(255, 255, 255, 0.3);
+      .export-modal .pill-group .pill:hover {
+        background: var(--ui-hover);
+        color: var(--ui-text);
       }
-      .pill-group .pill.pressed {
+      .export-modal .pill-group .pill.pressed {
+        background: var(--fx-on) !important;
+        color: var(--ui-text) !important;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      }
+      #export-dialog.editor-light-mode .export-modal .pill-group .pill.pressed {
         background: #ffffff !important;
-        color: #000000 !important;
-        border-color: #ffffff !important;
-        box-shadow: none;
+        color: #18181b !important;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
       }
       .export-select {
         width: 100%;
-        padding: 9px 12px;
+        min-height: 36px;
+        padding: 7px 12px;
         font-size: 13px;
-        border: 1.5px solid rgba(255, 255, 255, 0.15);
-        border-radius: 6px;
-        background: #14141e;
-        color: #ffffff;
+        border: 1px solid var(--fx-line);
+        border-radius: 8px;
+        background: var(--fx-fill);
+        color: var(--ui-text);
         cursor: pointer;
         outline: none;
-        transition: border-color 0.15s;
+        transition: border-color 0.15s ease;
       }
       .export-select:focus {
-        border-color: #000000;
+        border-color: var(--ui-accent);
       }
       .export-select option {
-        background: #14141e;
-        color: #ffffff;
+        background: var(--ui-panel);
+        color: var(--ui-text);
+      }
+      .export-extras {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .export-extras .section-label {
+        margin-bottom: 2px;
       }
       .checkbox-label {
         display: flex;
         align-items: center;
         gap: 10px;
-        margin-bottom: 10px;
+        margin: 0;
         cursor: pointer;
         font-size: 13px;
-        color: #ffffff !important;
+        color: var(--ui-text) !important;
         user-select: none;
       }
       .checkbox-label span {
-        color: #ffffff !important;
+        color: var(--ui-text) !important;
         font-size: 13px;
         font-weight: 400;
       }
       .checkbox-label input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        position: relative;
         width: 16px;
         height: 16px;
-        accent-color: #000000;
+        border-radius: 5px;
+        background: var(--fx-fill);
+        border: 1px solid var(--fx-line);
         cursor: pointer;
         margin: 0;
+        flex-shrink: 0;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .checkbox-label input[type="checkbox"]:checked {
+        background: var(--ui-accent);
+        border-color: var(--ui-accent);
+      }
+      .checkbox-label input[type="checkbox"]:checked::after {
+        content: "";
+        position: absolute;
+        left: 4px;
+        top: 1px;
+        width: 4px;
+        height: 8px;
+        border: solid var(--ui-bg);
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
       }
       .quality-slider {
+        -webkit-appearance: none;
+        appearance: none;
         width: 100%;
-        accent-color: #000000;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid var(--fx-line);
+        background: linear-gradient(90deg, #404046 var(--fill, 84%), var(--fx-fill) var(--fill, 84%));
         cursor: pointer;
+        padding: 0 3px;
+        box-sizing: border-box;
+      }
+      #export-dialog.editor-light-mode .quality-slider {
+        background: linear-gradient(90deg, #cfcfd5 var(--fill, 84%), var(--fx-fill) var(--fill, 84%));
+      }
+      .quality-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 18px;
+        height: 22px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--fx-thumb);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+      }
+      .quality-slider::-moz-range-thumb {
+        width: 18px;
+        height: 22px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--fx-thumb);
       }
       .gamut-warning {
         margin-top: 10px;
-        padding: 10px 14px;
+        padding: 10px 12px;
         background: rgba(234, 179, 8, 0.12);
         border: 1px solid rgba(234, 179, 8, 0.35);
-        border-radius: 6px;
+        border-radius: 8px;
         font-size: 12px;
         color: #fef08a;
       }
-      .modal-footer {
+      #export-dialog.editor-light-mode .gamut-warning {
+        color: #854d0e;
+        background: rgba(234, 179, 8, 0.16);
+      }
+      .export-modal .modal-footer {
         display: flex;
+        align-items: center;
         justify-content: flex-end;
-        gap: 10px;
-        padding: 14px 20px;
-        background: #13131c;
-        border-top: 1.5px solid rgba(255, 255, 255, 0.1);
-        border-bottom-left-radius: 11px;
-        border-bottom-right-radius: 11px;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px 16px;
+        background: var(--ui-panel);
+        border-top: 1px solid var(--ui-line);
       }
-      .modal-footer .pill {
-        padding: 7px 18px;
-        font-size: 13px;
-        border-radius: 999px;
-        cursor: pointer;
-        background: #1c1c28;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        color: #ffffff;
-        transition: all 0.15s;
-      }
-      .modal-footer .pill:hover {
-        background: #282838;
-      }
-      .modal-footer .pill.primary {
-        background: #ffffff;
-        color: #000000;
-        border-color: #ffffff;
+      .export-modal .modal-footer .pill {
+        height: 34px;
+        padding: 0 14px;
+        font-size: 12px;
         font-weight: 600;
-        box-shadow: none;
+        border-radius: 6px;
+        cursor: pointer;
+        background: transparent;
+        border: 1px solid var(--ui-line);
+        color: var(--ui-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
       }
-      .modal-footer .pill.primary:hover {
-        background: #e0e0e0;
-        border-color: #e0e0e0;
+      .export-modal .modal-footer .pill:hover {
+        background: var(--ui-hover);
+        color: var(--ui-text);
+      }
+      .export-modal .modal-footer .pill.primary {
+        background: var(--ui-accent);
+        color: var(--ui-bg);
+        border-color: var(--ui-accent);
+        font-weight: 700;
+      }
+      .export-modal .modal-footer .pill.primary:hover {
+        opacity: 0.9;
+      }
+      @media (max-width: 520px) {
+        .export-modal .modal-footer {
+          justify-content: space-between;
+        }
+        #btn-export-flipbook {
+          width: 100%;
+          margin-right: 0 !important;
+          order: 3;
+        }
+        #btn-export-cancel,
+        #btn-export-do {
+          flex: 1 1 0;
+        }
       }
       .hint {
         font-size: 12px;
-        color: rgba(255, 255, 255, 0.5);
+        color: var(--ui-muted);
         text-align: center;
-        padding: 20px;
+        padding: 16px;
       }
       .hidden { display: none !important; }
     `;

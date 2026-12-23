@@ -327,14 +327,14 @@
 function bake(){
   pages = src.map((img, n) => {
     const c = document.createElement('canvas');
-    c.width = Math.round(PW*dpr); c.height = Math.round(PH*dpr);
+    c.width = Math.max(1, Math.round(PW*dpr)); c.height = Math.max(1, Math.round(PH*dpr));
     const s = Math.max(c.width/img.width, c.height/img.height);
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
     x.drawImage(img, (c.width-img.width*s)/2, (c.height-img.height*s)/2, img.width*s, img.height*s);
-    const spine = n % 2 ? c.width : 0, end = n % 2 ? c.width*.88 : c.width*.12;
+    const spine = n % 2 ? c.width : 0, end = n % 2 ? c.width*.89 : c.width*.11;
     const sh = x.createLinearGradient(spine,0,end,0);
-    sh.addColorStop(0,'rgba(0,0,0,.22)'); sh.addColorStop(.3,'rgba(0,0,0,.07)'); sh.addColorStop(1,'rgba(0,0,0,0)');
-    x.fillStyle = sh; x.fillRect(Math.min(spine,end), 0, c.width*.12, c.height);
+    sh.addColorStop(0,'rgba(0,0,0,.15)'); sh.addColorStop(.35,'rgba(0,0,0,.05)'); sh.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle = sh; x.fillRect(Math.min(spine,end), 0, c.width*.11, c.height);
     return c;
   });
 }
@@ -344,34 +344,48 @@ function resize(){
   dpr = Math.min(devicePixelRatio || 1, 2);
   W = cv.clientWidth; H = cv.clientHeight;
   if(!W || !H || !src.length) return;
-  cv.width = W*dpr; cv.height = H*dpr;
-  PW = Math.max(40, Math.min((W - (W > 700 ? 160 : 24))/2, (H-16)/1.2/RATIO)); PH = PW*RATIO;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  PW = Math.max(40, Math.floor(Math.min((W - (W > 700 ? 160 : 56))/2, (H-16)/1.2/RATIO)));
+  PH = Math.round(PW*RATIO);
   bake(); draw();
 }
 
-function page(img, x, y){
-  if(img) g.drawImage(img, x, y, PW, PH);
+function page(img, x, y, w, h){
+  if(img) g.drawImage(img, x, y, w, h);
 }
 
 function draw(){
   g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
   const n = leaves(), k = clamp(Math.floor(pos), 0, n-1), t = clamp(pos-k, 0, 1);
+  const snap = v => Math.round(v*dpr)/dpr;
   // buku tertutup digeser ke tengah
   const shift = pos < 1 ? -(1-pos)*PW/2 : pos > n-1 ? (pos-n+1)*PW/2 : 0;
-  const cx = W/2 + shift, y = (H-PH)/2;
+  const pw = snap(PW), ph = snap(PH);
+  const cx = snap(W/2 + shift), y = snap((H-ph)/2);
   const L = pages[2*k-1], R = t > 0 ? pages[2*k+2] : pages[2*k];
 
-  if(!flat){
-    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.fillStyle = '#111';
-    if(L) g.fillRect(cx-PW, y, PW, PH);
-    if(R) g.fillRect(cx, y, PW, PH);
+  if(!flat && (L || R)){
+    const bx = L ? cx - pw : cx;
+    const bw = (L && R) ? pw * 2 : pw;
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.45)';
+    g.shadowBlur = 40;
+    g.shadowOffsetY = 18;
+    g.fillStyle = '#ffffff';
+    g.fillRect(bx + 1, y + 1, Math.max(1, bw - 2), Math.max(1, ph - 2));
     g.restore();
   }
-  page(L, cx-PW, y); page(R, cx, y);
+  const seamFix = (L && R) ? (1 / dpr) : 0;
+  page(L, cx - pw, y, pw + seamFix, ph);
+  page(R, cx, y, pw, ph);
+  if(L && R){
+    g.fillStyle = 'rgba(0,0,0,.09)';
+    g.fillRect(cx - 0.5 / dpr, y, 1 / dpr, ph);
+  }
   if(t <= 0) return;
 
   // lembaran yang sedang dibalik
-  const theta = t*Math.PI, ds = PW/STRIPS, D = PW*(is3DAngled ? 7 : 40), list = [];
+  const theta = t*Math.PI, ds = pw/STRIPS, D = pw*(is3DAngled ? 7 : 40), list = [];
   let x = 0, z = 0;
   for(let i=0;i<STRIPS;i++){
     const a = theta - CURL*Math.sin(theta)*((i+.5)/STRIPS)**1.3;
@@ -383,9 +397,9 @@ function draw(){
   list.sort((a,b) => a.z-b.z);
   for(const s of list){
     const front = s.r >= s.l, img = front ? pages[2*k] : pages[2*k+1];
-    const snap = v => Math.round(v*dpr)/dpr;
-    const left = Math.floor(Math.min(s.l,s.r)*dpr)/dpr, w = Math.ceil(Math.max(s.l,s.r)*dpr)/dpr - left;
-    const top = snap(H/2-PH*s.p/2), h = snap(PH*s.p);
+    const left = Math.floor(Math.min(s.l,s.r)*dpr)/dpr;
+    const w = Math.max(1/dpr, Math.ceil(Math.max(s.l,s.r)*dpr)/dpr - left);
+    const top = snap(H/2-ph*s.p/2), h = snap(ph*s.p);
     const u = front ? s.i/STRIPS : 1-(s.i+1)/STRIPS;
     if(img) g.drawImage(img, u*img.width, 0, img.width/STRIPS, img.height, left, top, w, h);
     else { g.fillStyle = '#ddd'; g.fillRect(left, top, w, h); }
@@ -1014,8 +1028,10 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
       }
 
       .flipbook-container {
+        position: relative;
         width: 100vw;
         height: 100vh;
+        height: 100dvh;
         max-width: 1360px;
         display: flex;
         flex-direction: column;
@@ -1031,11 +1047,14 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
         justify-content: space-between;
         gap: 16px;
         z-index: 10;
+        flex-shrink: 0;
       }
       .fb-head-left {
         display: flex;
         align-items: center;
         gap: 10px;
+        min-width: 0;
+        flex: 1 1 auto;
       }
       .fb-badge {
         font-family: var(--font-ui);
@@ -1049,6 +1068,8 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
         border: 1px solid rgba(255, 255, 255, 0.16);
         font-weight: 700;
         box-shadow: none;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
       .fb-zine-title {
         font-family: var(--font-ui);
@@ -1056,6 +1077,10 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
         font-weight: 600;
         color: #ffffff;
         letter-spacing: -0.01em;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .fb-pages-indicator {
         font-family: var(--font-ui);
@@ -1065,12 +1090,15 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
         border: 1px solid rgba(255, 255, 255, 0.12);
         padding: 3px 8px;
         border-radius: 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .fb-head-right {
         display: flex;
         align-items: center;
         gap: 8px;
+        flex-shrink: 0;
       }
       .fb-tool-btn {
         display: inline-flex;
@@ -1138,6 +1166,7 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
       .flipbook-viewport {
         position: relative;
         flex: 1;
+        min-height: 0;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1465,6 +1494,7 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
         align-items: center;
         gap: 8px;
         z-index: 10;
+        flex-shrink: 0;
       }
       .fb-spread-pills {
         display: flex;
@@ -1507,6 +1537,33 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
       }
 
       /* Responsive adjustments */
+      @media (max-width: 980px) {
+        .flipbook-container {
+          padding: 12px 16px;
+        }
+        .flipbook-header {
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        .fb-head-left {
+          width: 100%;
+          padding-right: 40px;
+          box-sizing: border-box;
+        }
+        .fb-head-right {
+          width: 100%;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 6px;
+        }
+        .fb-close-btn {
+          position: absolute;
+          top: 12px;
+          right: 14px;
+          z-index: 25;
+        }
+      }
+
       @media (max-width: 820px) {
         .fb-stage-wrap,
         .fb-book-spread {
@@ -1523,7 +1580,59 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
           left: 45vw;
         }
         .flipbook-container {
-          padding: 12px 14px;
+          padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+        }
+        .fb-zine-title {
+          font-size: 13px;
+        }
+        .fb-tool-btn {
+          padding: 4px 9px;
+          height: 30px;
+          font-size: 11px;
+          gap: 5px;
+        }
+        .fb-nav-arrow {
+          width: 34px;
+          height: 34px;
+          background: rgba(16, 17, 22, 0.75);
+          backdrop-filter: blur(6px);
+        }
+        .fb-nav-arrow.fb-prev { left: 6px; }
+        .fb-nav-arrow.fb-next { right: 6px; }
+        .fb-spread-pills {
+          max-width: 100%;
+          overflow-x: auto;
+          justify-content: center;
+          justify-content: safe center;
+          scrollbar-width: none;
+          box-sizing: border-box;
+        }
+        .fb-spread-pills::-webkit-scrollbar {
+          display: none;
+        }
+        .fb-pill {
+          flex-shrink: 0;
+          white-space: nowrap;
+          padding: 4px 9px;
+          font-size: 10.5px;
+        }
+        .fb-footer-hint {
+          font-size: 10px;
+          line-height: 1.35;
+        }
+        .fb-photo-menu {
+          right: 12px;
+          width: min(320px, calc(100% - 24px));
+        }
+      }
+
+      @media (max-width: 480px) {
+        .fb-badge {
+          font-size: 10px;
+          padding: 3px 7px;
+        }
+        .fb-pages-indicator {
+          display: none;
         }
       }
     `;

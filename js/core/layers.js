@@ -12,7 +12,8 @@
 
   let panelEl = null;
   let contextMenuEl = null;
-  let isPanelOpen = true; // default open on desktop, auto-collapsed on narrow screens
+  let isPanelOpen = window.innerWidth > 768; // open by default on desktop, collapsed on mobile
+  let lastMobileState = window.innerWidth <= 768;
 
   function isHelperObject(o) {
     if (!o) return true;
@@ -58,6 +59,9 @@
           <button class="lp-btn-icon" id="lp-btn-down" title="send backward">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
           </button>
+          <button class="lp-btn-icon lp-btn-close" id="lp-btn-close" title="hide layers" aria-label="hide layers">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
         </div>
       </div>
       <div class="lp-list" id="lp-list" role="listbox" aria-label="canvas layers">
@@ -65,16 +69,17 @@
       </div>
     `;
 
-    // Insert on the right side of screen-editor
+    // Insert on the left side of screen-editor
     const editor = $('#screen-editor');
     if (editor) {
       editor.appendChild(aside);
     }
 
     panelEl = aside;
-    isPanelOpen = true;
+    isPanelOpen = window.innerWidth > 768;
+    panelEl.classList.toggle('collapsed', !isPanelOpen);
 
-    // Up / Down layer reorder
+    // Up / Down layer reorder & close
     aside.querySelector('#lp-btn-up').addEventListener('click', () => {
       if (window.ZineApp?.applyLayer) window.ZineApp.applyLayer('forward');
       renderLayers();
@@ -83,26 +88,49 @@
       moveSelectedBackward();
       renderLayers();
     });
+    aside.querySelector('#lp-btn-close').addEventListener('click', () => {
+      closePanel();
+    });
 
+    syncLayersTriggerState();
     return aside;
   }
 
+  function syncLayersTriggerState() {
+    const btn = document.querySelector('#toolbar .tool-btn[data-tool="layers"]');
+    if (btn) {
+      btn.classList.toggle('pressed', isPanelOpen);
+      btn.setAttribute('aria-pressed', isPanelOpen ? 'true' : 'false');
+    }
+  }
+
+  function syncEditorViewportAfterToggle() {
+    syncLayersTriggerState();
+    requestAnimationFrame(() => {
+      if (window.Ruler && typeof window.Ruler.draw === 'function') {
+        window.Ruler.draw();
+      }
+    });
+  }
+
   function togglePanel() {
-    createLayersPanel();
-    isPanelOpen = true;
-    panelEl.classList.remove('collapsed');
+    if (isPanelOpen) closePanel();
+    else openPanel();
   }
 
   function openPanel() {
     createLayersPanel();
     isPanelOpen = true;
     panelEl.classList.remove('collapsed');
+    renderLayers();
+    syncEditorViewportAfterToggle();
   }
 
   function closePanel() {
     createLayersPanel();
-    isPanelOpen = true;
-    panelEl.classList.remove('collapsed');
+    isPanelOpen = false;
+    panelEl.classList.add('collapsed');
+    syncEditorViewportAfterToggle();
   }
 
   /* ------------------------------------------------------------
@@ -854,6 +882,17 @@
         z-index: 50;
         box-shadow: 4px 0 24px rgba(0,0,0,0.5);
       }
+      .layers-panel.collapsed {
+        display: none !important;
+      }
+      @media (max-width: 768px) {
+        .layers-panel {
+          width: min(260px, 76vw);
+          bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+          z-index: 70;
+          box-shadow: 8px 0 32px rgba(0,0,0,0.72);
+        }
+      }
       .lp-header {
         height: 40px;
         display: flex;
@@ -1082,6 +1121,15 @@
     createLayersPanel();
     createContextMenu();
     wireCanvasListeners();
+
+    window.addEventListener('resize', () => {
+      const nowMobile = window.innerWidth <= 768;
+      if (nowMobile !== lastMobileState) {
+        lastMobileState = nowMobile;
+        if (nowMobile) closePanel();
+        else openPanel();
+      }
+    });
   }
 
   if (document.readyState === 'loading') {
@@ -1094,7 +1142,9 @@
     toggle: togglePanel,
     open: openPanel,
     close: closePanel,
-    refresh: renderLayers
+    isOpen: () => isPanelOpen,
+    refresh: renderLayers,
+    render: renderLayers
   };
 
 })();

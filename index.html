@@ -1109,6 +1109,7 @@
                 <button type="button" class="prs-btn" data-co-ratio="1:1" title="Square (1:1)">1:1</button>
                 <button type="button" class="prs-btn" data-co-ratio="9:16" title="Story (9:16)">9:16</button>
                 <button type="button" class="prs-btn" data-co-ratio="16:9" title="Wide (16:9)">16:9</button>
+                <button type="button" class="prs-btn" data-co-ratio="4:3" title="Landscape (4:3)">4:3</button>
               </div>
             </div>
 
@@ -1142,6 +1143,18 @@
                 </svg>
                 <span>swap sides</span>
               </button>
+              <div class="co-split-control">
+                <div class="co-split-head">
+                  <span class="pcl-title">split ratio</span>
+                  <span class="co-split-val" id="val-co-split">50% / 50%</span>
+                </div>
+                <input type="range" id="co-range-split" min="15" max="85" step="1" value="50" class="pdt-slider co-split-slider" aria-label="split ratio">
+                <div class="photo-ratio-switcher co-split-presets" id="co-split-presets" role="group" aria-label="split ratio presets">
+                  <button type="button" class="prs-btn" data-co-split="30" title="Split 30% / 70%">30/70</button>
+                  <button type="button" class="prs-btn active" data-co-split="50" title="Even Split 50% / 50%">50/50</button>
+                  <button type="button" class="prs-btn" data-co-split="70" title="Split 70% / 30%">70/30</button>
+                </div>
+              </div>
             </div>
 
             <!-- Quick Play Actions -->

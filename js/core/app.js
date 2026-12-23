@@ -1223,6 +1223,7 @@ Object.assign(ICONS, {
   upload: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><rect x="4" y="14" width="16" height="6" rx="2"/></g><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>',
   texture: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><path d="M12 3c.8 5 4 8.2 9 9-5 .8-8.2 4-9 9-.8-5-4-8.2-9-9 5-.8 8.2-4 9-9z"/></g><path d="M12 3c.8 5 4 8.2 9 9-5 .8-8.2 4-9 9-.8-5-4-8.2-9-9 5-.8 8.2-4 9-9z"/></svg>',
   guides: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><rect x="9" y="9" width="6" height="6" rx="0"/></g><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>',
+  layers: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><polygon points="12 3 21 8 12 13 3 8 12 3"/></g><polygon points="12 3 21 8 12 13 3 8 12 3"/><path d="M3 13l9 5 9-5"/><path d="M3 18l9 5 9-5"/></svg>',
   zoomin: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><circle cx="11" cy="11" r="6.5"/></g><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8.5 11h5M11 8.5v5"/></svg>',
   zoomout: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><circle cx="11" cy="11" r="6.5"/></g><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8.5 11h5"/></svg>',
   fit: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none" opacity=".22"><rect x="8" y="9" width="8" height="6" rx="1"/></g><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><rect x="8" y="9" width="8" height="6" rx="1"/></svg>'
@@ -1248,8 +1249,10 @@ function buildToolbar() {
     btn('Upload Image', 'upload', 'upload') +
     btn('Texture Overlay', 'texture', 'texture');
 
+  const layersOpen = window.ZineLayers?.isOpen ? window.ZineLayers.isOpen() : window.innerWidth > 768;
   html += '<span class="toolbar-sep"></span>' +
-    btn('Toggle Guides', 'guides', 'guides', guidesOn ? 'active' : '');
+    btn('Toggle Guides', 'guides', 'guides', guidesOn ? 'active' : '') +
+    btn('Toggle Layers', 'layers', 'layers', layersOpen ? 'pressed' : '');
 
   tb.innerHTML = html;
   buildZoomControls();
@@ -1814,6 +1817,9 @@ function openEditor(moodId) {
   });
 
   showScreen('editor');
+  if (window.innerWidth <= 768 && window.ZineLayers?.close) {
+    window.ZineLayers.close();
+  }
   buildToolbar();
   buildThumbs();
   setMode('edit');
@@ -4932,6 +4938,9 @@ async function loadProject(data) {
   });
 
   showScreen('editor');
+  if (window.innerWidth <= 768 && window.ZineLayers?.close) {
+    window.ZineLayers.close();
+  }
   buildToolbar();
   buildThumbs();
   setMode('edit');
