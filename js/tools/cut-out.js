@@ -690,7 +690,9 @@
   function addToZine() {
     const cv = generateExportCanvas();
     const dataUrl = cv.toDataURL('image/png');
-    if (window.ZinePhotoEditor && window.ZinePhotoEditor.insertImageToActiveCanvas) {
+    if (window.ZinePhotoEditor && window.ZinePhotoEditor.openSendToZineModal) {
+      window.ZinePhotoEditor.openSendToZineModal(dataUrl, 'cut out collage', 'cut out added to zine!');
+    } else if (window.ZinePhotoEditor && window.ZinePhotoEditor.insertImageToActiveCanvas) {
       window.ZinePhotoEditor.insertImageToActiveCanvas(dataUrl, 'cut out added to zine canvas!');
     }
   }
@@ -1369,6 +1371,10 @@
     });
     document.getElementById('btn-co-export-gif')?.addEventListener('click', exportGIF);
     document.getElementById('btn-co-export-video')?.addEventListener('click', exportVideo);
+    document.getElementById('btn-co-add-zine')?.addEventListener('click', () => {
+      closeExportModal();
+      addToZine();
+    });
 
     document.querySelectorAll('#co-speed-switcher [data-co-speed]').forEach(btn => {
       btn.addEventListener('click', () => {

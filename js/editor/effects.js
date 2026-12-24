@@ -168,7 +168,119 @@
     ctx.closePath();
   }
 
+  function tracePhotoMaskPath(ctx, obj, mask) {
+    if (!mask || !mask.type || mask.type === 'none') return false;
+    const w = obj.width || 100;
+    const h = obj.height || 100;
+    const halfW = w / 2;
+    const halfH = h / 2;
+    const minSide = Math.min(w, h);
+    const kind = mask.type;
+
+    if (kind === 'circle') {
+      ctx.ellipse(0, 0, halfW * 0.96, halfH * 0.96, 0, 0, Math.PI * 2);
+      ctx.closePath();
+      return true;
+    }
+
+    if (kind === 'rounded') {
+      const r = Math.min(minSide * 0.14, 48);
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(-halfW, -halfH, w, h, r);
+      } else {
+        ctx.rect(-halfW, -halfH, w, h);
+      }
+      return true;
+    }
+
+    if (kind === 'arch') {
+      const archR = Math.min(halfW, h * 0.52);
+      ctx.moveTo(-halfW, halfH);
+      ctx.lineTo(-halfW, -halfH + archR);
+      ctx.arc(0, -halfH + archR, halfW, Math.PI, 0, false);
+      ctx.lineTo(halfW, halfH);
+      ctx.closePath();
+      return true;
+    }
+
+    if (kind === 'star') {
+      const spikes = 5;
+      const outerR = minSide * 0.48;
+      const innerR = outerR * 0.44;
+      let angle = -Math.PI / 2;
+      const step = Math.PI / spikes;
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = (i % 2 === 0) ? outerR : innerR;
+        const x = Math.cos(angle) * r;
+        const y = Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+        angle += step;
+      }
+      ctx.closePath();
+      return true;
+    }
+
+    if (kind === 'ticket') {
+      const notch = Math.max(8, minSide * 0.085);
+      const dent = Math.max(3, minSide * 0.025);
+      const countH = Math.max(4, Math.floor((w - notch * 2) / (dent * 4)));
+      const stepX = (w - notch * 2) / countH;
+
+      ctx.moveTo(-halfW + notch, -halfH);
+      for (let i = 0; i < countH; i++) {
+        const sx = -halfW + notch + i * stepX;
+        ctx.arc(sx + stepX / 2, -halfH, stepX * 0.28, Math.PI, 0, true);
+      }
+      ctx.lineTo(halfW - notch, -halfH);
+      ctx.arc(halfW, -halfH, notch, Math.PI, Math.PI / 2, true);
+      ctx.lineTo(halfW, halfH - notch);
+      ctx.arc(halfW, halfH, notch, -Math.PI / 2, Math.PI, true);
+      for (let i = countH - 1; i >= 0; i--) {
+        const sx = -halfW + notch + i * stepX;
+        ctx.arc(sx + stepX / 2, halfH, stepX * 0.28, 0, Math.PI, true);
+      }
+      ctx.lineTo(-halfW + notch, halfH);
+      ctx.arc(-halfW, halfH, notch, 0, -Math.PI / 2, true);
+      ctx.lineTo(-halfW, -halfH + notch);
+      ctx.arc(-halfW, -halfH, notch, Math.PI / 2, 0, true);
+      ctx.closePath();
+      return true;
+    }
+
+    // Default: 'torn' — multi-octave torn paper edges (inset slightly so ragged paper edge stays inside bounds)
+    const edgeAmp = Math.max(4, Math.min(28, Number(mask.edge) || 14));
+    const inset = edgeAmp * 0.72;
+    const step = Math.max(5, Math.min(12, minSide / 42));
+    const seed = Number(mask.seed) || 17;
+
+    let first = true;
+    for (let x = -halfW + inset; x <= halfW - inset; x += step) {
+      const y = -halfH + inset + getRoughNoise(seed, x * 0.08) * edgeAmp * 0.7;
+      if (first) { ctx.moveTo(x, y); first = false; }
+      else ctx.lineTo(x, y);
+    }
+    for (let y = -halfH + inset; y <= halfH - inset; y += step) {
+      const x = halfW - inset + getRoughNoise(seed + 19, y * 0.08) * edgeAmp * 0.7;
+      ctx.lineTo(x, y);
+    }
+    for (let x = halfW - inset; x >= -halfW + inset; x -= step) {
+      const y = halfH - inset + getRoughNoise(seed + 41, x * 0.08) * edgeAmp * 0.7;
+      ctx.lineTo(x, y);
+    }
+    for (let y = halfH - inset; y >= -halfH + inset; y -= step) {
+      const x = -halfW + inset + getRoughNoise(seed + 67, y * 0.08) * edgeAmp * 0.7;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    return true;
+  }
+
   function traceObjectPathRaw(ctx, obj) {
+    if (obj.type === 'image' && obj.photoMask && obj.photoMask.type && obj.photoMask.type !== 'none') {
+      if (tracePhotoMaskPath(ctx, obj, obj.photoMask)) return;
+    }
+
     // If texture effect is active (and not text), trace the rough deckled path!
     if (!isTextObject(obj)) {
       const tex = obj._effectsList?.find(e => e.id === 'texture' && e.enabled);
@@ -447,8 +559,12 @@
     obj._orig_render = origRender;
 
     obj._render = function (ctx) {
-      const effects = this._effectsList;
-      if (!effects || !effects.length) {
+      const effects = this._effectsList || [];
+      const mask = (this.type === 'image' && this.photoMask && this.photoMask.type && this.photoMask.type !== 'none')
+        ? this.photoMask
+        : null;
+
+      if (!effects.length && !mask) {
         this._orig_render(ctx);
         return;
       }
@@ -474,6 +590,29 @@
           ctx.lineWidth = this.strokeWidth;
           ctx.stroke();
         }
+        ctx.restore();
+      } else if (mask) {
+        // Optional physical white paper edge backing behind torn/cutout mask
+        if (mask.paperRim) {
+          const minSide = Math.min(this.width || 100, this.height || 100);
+          const rimW = Math.max(8, Math.min(26, minSide * 0.042));
+          ctx.save();
+          ctx.beginPath();
+          tracePhotoMaskPath(ctx, this, mask);
+          ctx.fillStyle = '#f7f5ef';
+          ctx.fill();
+          ctx.strokeStyle = '#f7f5ef';
+          ctx.lineWidth = rimW;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        tracePhotoMaskPath(ctx, this, mask);
+        ctx.clip();
+        this._orig_render(ctx);
         ctx.restore();
       } else {
         if (tex && this.type === 'image') {
@@ -541,14 +680,18 @@
       obj.set('shadow', null);
     }
 
-    // 2. Object caching: disable caching if blur, inner shadow or texture is active
-    const needsDynamicRender = effects.some(e => e.enabled && (e.id === 'layer-blur' || e.id === 'background-blur' || e.id === 'inner-shadow' || e.id === 'texture'));
+    // 2. Object caching: disable caching if blur, inner shadow, texture, or photoMask is active
+    const hasPhotoMask = obj.type === 'image' && obj.photoMask && obj.photoMask.type && obj.photoMask.type !== 'none';
+    const needsDynamicRender = hasPhotoMask || effects.some(e => e.enabled && (e.id === 'layer-blur' || e.id === 'background-blur' || e.id === 'inner-shadow' || e.id === 'texture'));
     if (needsDynamicRender) {
       obj.objectCaching = false;
       const blurEff = effects.find(e => e.enabled && (e.id === 'layer-blur' || e.id === 'background-blur'));
       if (blurEff) {
         const b = blurEff.blurMode === 'progressive' ? Math.max(blurEff.startBlur || 0, blurEff.endBlur || 4) : (blurEff.blur || 8);
         obj.padding = Math.max(obj.padding || 0, b * 1.5);
+      }
+      if (hasPhotoMask && obj.photoMask.paperRim) {
+        obj.padding = Math.max(obj.padding || 0, 18);
       }
     } else {
       obj.objectCaching = true;
@@ -1172,9 +1315,147 @@
     }
   }, true);
 
+  const PHOTO_MASKS = [
+    { id: 'none', label: 'None' },
+    { id: 'torn', label: 'Torn Paper' },
+    { id: 'arch', label: 'Arch' },
+    { id: 'circle', label: 'Circle' },
+    { id: 'rounded', label: 'Rounded' },
+    { id: 'star', label: 'Star' },
+    { id: 'ticket', label: 'Ticket' }
+  ];
+
+  function renderPhotoMaskSectionHTML(obj) {
+    if (!obj || obj.type !== 'image') return '';
+    const mask = obj.photoMask || { type: 'none', edge: 14, paperRim: true, seed: 17 };
+    const activeType = mask.type || 'none';
+    const showControls = activeType !== 'none';
+
+    const chips = PHOTO_MASKS.map(m => `
+      <button type="button" class="tp-mask-chip ${activeType === m.id ? 'active' : ''}" data-action="set-photo-mask" data-mask="${m.id}">
+        ${m.label}
+      </button>
+    `).join('');
+
+    return `
+      <div class="tp-card-box tp-mask-card-container">
+        <div class="tp-card-header-row" style="margin-bottom:8px;">
+          <span class="tp-card-label" style="font-weight:700;display:flex;align-items:center;gap:6px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16v14l-3-2-3 2-3-2-3 2-4-2V4z"/>
+            </svg>
+            Photo Cutout / Mask
+          </span>
+          <span class="tp-card-badge">${activeType}</span>
+        </div>
+
+        <div class="tp-mask-chips-grid">
+          ${chips}
+        </div>
+
+        ${showControls ? `
+          <div class="tp-mask-extra-controls">
+            ${activeType === 'torn' ? `
+              <div class="tp-adj-slider-row" style="margin-top:10px;">
+                <div class="tp-card-header-row" style="margin-bottom:4px;">
+                  <span class="tp-card-label" style="font-size:11px;">Tear Depth</span>
+                  <span class="tp-card-badge" id="val-photo-mask-edge">${mask.edge ?? 14}px</span>
+                </div>
+                <input type="range" class="tp-modern-range" min="4" max="28" step="1" value="${mask.edge ?? 14}" data-mask-prop="edge" aria-label="tear depth">
+              </div>
+            ` : ''}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;">
+              <button type="button" class="tp-adj-pill-btn ${mask.paperRim ? 'active' : ''}" data-action="toggle-mask-rim" style="flex:1;">
+                White Paper Rim
+              </button>
+              ${activeType === 'torn' ? `
+                <button type="button" class="tp-adj-pill-btn" data-action="reseed-photo-mask" title="Randomize torn paper edge">
+                  Reseed Edge
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function refreshPhotoMaskContainer(obj) {
+    const el = document.querySelector('.tp-mask-card-container');
+    if (!el || !el.parentNode || !obj) return;
+    const temp = document.createElement('div');
+    temp.innerHTML = renderPhotoMaskSectionHTML(obj);
+    if (temp.firstElementChild) {
+      el.parentNode.replaceChild(temp.firstElementChild, el);
+    }
+  }
+
+  // Event delegation for Photo Cutout / Mask controls
+  document.addEventListener('click', (e) => {
+    const maskBtn = e.target.closest('[data-action="set-photo-mask"]');
+    if (maskBtn) {
+      e.preventDefault();
+      const obj = getActiveCanvasObject() || activeTargetObject;
+      if (!obj || obj.type !== 'image') return;
+      const type = maskBtn.dataset.mask || 'none';
+      if (!obj.photoMask) {
+        obj.photoMask = { type: 'none', edge: 14, paperRim: true, seed: Math.floor(Math.random() * 900) + 10 };
+      }
+      obj.photoMask.type = type;
+      if (!obj.photoMask.seed) obj.photoMask.seed = Math.floor(Math.random() * 900) + 10;
+      applyEffects(obj);
+      refreshPhotoMaskContainer(obj);
+      if (window.ZineApp?.markChange) window.ZineApp.markChange();
+      return;
+    }
+
+    const rimBtn = e.target.closest('[data-action="toggle-mask-rim"]');
+    if (rimBtn) {
+      e.preventDefault();
+      const obj = getActiveCanvasObject() || activeTargetObject;
+      if (!obj || obj.type !== 'image' || !obj.photoMask) return;
+      obj.photoMask.paperRim = !obj.photoMask.paperRim;
+      applyEffects(obj);
+      refreshPhotoMaskContainer(obj);
+      if (window.ZineApp?.markChange) window.ZineApp.markChange();
+      return;
+    }
+
+    const seedBtn = e.target.closest('[data-action="reseed-photo-mask"]');
+    if (seedBtn) {
+      e.preventDefault();
+      const obj = getActiveCanvasObject() || activeTargetObject;
+      if (!obj || obj.type !== 'image' || !obj.photoMask) return;
+      obj.photoMask.seed = Math.floor(Math.random() * 9000) + 10;
+      applyEffects(obj);
+      if (window.ZineApp?.markChange) window.ZineApp.markChange();
+      return;
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    const sl = e.target.closest('.tp-modern-range[data-mask-prop]');
+    if (!sl) return;
+    const obj = getActiveCanvasObject() || activeTargetObject;
+    if (!obj || obj.type !== 'image') return;
+    if (!obj.photoMask) obj.photoMask = { type: 'torn', edge: 14, paperRim: true, seed: 17 };
+    const v = parseInt(sl.value, 10) || 14;
+    obj.photoMask.edge = v;
+    const badge = document.getElementById('val-photo-mask-edge');
+    if (badge) badge.textContent = v + 'px';
+    applyEffects(obj);
+  });
+
+  document.addEventListener('change', (e) => {
+    const sl = e.target.closest('.tp-modern-range[data-mask-prop]');
+    if (!sl) return;
+    if (window.ZineApp?.markChange) window.ZineApp.markChange();
+  });
+
   root.ZineEffects = {
     EFFECT_DEFS,
     renderEffectsSectionHTML,
+    renderPhotoMaskSectionHTML,
     openEffectsMenu,
     openEffectConfigPopover,
     applyEffects,

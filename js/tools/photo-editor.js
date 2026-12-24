@@ -2396,17 +2396,191 @@ const EMBEDDED_MASKS = {
       const cv = cvEmboss;
       if (!cv) return;
       const dataUrl = cv.toDataURL('image/png');
-      insertImageToActiveCanvas(dataUrl, 'emboss art added to zine canvas!');
+      openSendToZineModal(dataUrl, 'blind emboss', 'emboss art added to zine!');
       return;
     }
 
     const cv = generateHighResCardCanvas();
     const dataUrl = cv.toDataURL('image/png');
-    const toastMsg = state.effectType === 'cross-stitch' ? 'cross-stitch artwork added to zine canvas!' : 'pixel art photo added to zine canvas!';
-    insertImageToActiveCanvas(dataUrl, toastMsg);
+    const sourceLabel = state.effectType === 'cross-stitch' ? 'cross stitch' : 'photo stencil';
+    const toastMsg = state.effectType === 'cross-stitch' ? 'cross-stitch artwork added to zine!' : 'pixel art photo added to zine!';
+    openSendToZineModal(dataUrl, sourceLabel, toastMsg);
+  }
+
+  let sendModalState = {
+    dataUrl: null,
+    toastMsg: 'artwork added to zine!',
+    createFormat: 'zine8',
+    targetFrameId: 'cover',
+    pageIndex: 0,
+    fitMode: 'fit',
+    bound: false
+  };
+
+  function renderSendZineSheetGrid(selectedId) {
+    const gridEl = document.getElementById('sz-sheet-grid');
+    if (!gridEl) return;
+    const frames = (window.ZineApp && window.ZineApp.ZINE8_FRAMES) || [
+      { id: '6', label: 'PAGE 6', row: 0, col: 0, page: 7, rotated: true },
+      { id: '5', label: 'PAGE 5', row: 0, col: 1, page: 6, rotated: true },
+      { id: '4', label: 'PAGE 4', row: 0, col: 2, page: 5, rotated: true },
+      { id: '3', label: 'PAGE 3', row: 0, col: 3, page: 4, rotated: true },
+      { id: 'back', label: 'BACK', row: 1, col: 0, page: 8 },
+      { id: 'cover', label: 'COVER', row: 1, col: 1, page: 1 },
+      { id: '1', label: 'PAGE 1', row: 1, col: 2, page: 2 },
+      { id: '2', label: 'PAGE 2', row: 1, col: 3, page: 3 }
+    ];
+    const ordered = frames.slice().sort((a, b) => (a.row - b.row) || (a.col - b.col));
+    gridEl.innerHTML = ordered.map(f => {
+      const act = f.id === selectedId;
+      const rotTag = f.rotated ? '<span class="sz-rot-tag">180°</span>' : '';
+      return `<button type="button" class="sz-frame-btn ${act ? 'active' : ''}" data-sz-frame="${f.id}">
+        <span class="sz-frame-name">${f.label}</span>
+        ${rotTag}
+      </button>`;
+    }).join('');
+  }
+
+  function syncSendZinePickerUI() {
+    const app = window.ZineApp;
+    const activeCanvas = app && app.activeCanvas ? app.activeCanvas() : null;
+    const hasOpenZine = Boolean(activeCanvas);
+    const fmt = hasOpenZine ? (app.getFormat ? app.getFormat() : 'zine8') : sendModalState.createFormat;
+
+    const createWrap = document.getElementById('sz-create-format-wrap');
+    const frameWrap = document.getElementById('sz-frame-picker-wrap');
+    const pageWrap = document.getElementById('sz-page-picker-wrap');
+    const rotateRow = document.getElementById('sz-rotate-row');
+    const hintEl = document.getElementById('sz-project-hint');
+    const confirmBtn = document.getElementById('btn-sz-confirm');
+
+    if (createWrap) createWrap.classList.toggle('hidden', hasOpenZine);
+
+    if (hasOpenZine) {
+      const st = app.getState ? app.getState() : {};
+      if (hintEl) hintEl.textContent = `target: ${st.projectTitle || 'current zine'}`;
+      if (confirmBtn) confirmBtn.textContent = 'insert into zine';
+    } else {
+      if (hintEl) hintEl.textContent = 'creates a new zine and inserts immediately';
+      if (confirmBtn) confirmBtn.textContent = 'create zine & insert';
+    }
+
+    if (fmt === 'zine8') {
+      if (frameWrap) frameWrap.classList.remove('hidden');
+      if (pageWrap) pageWrap.classList.add('hidden');
+      if (rotateRow) rotateRow.classList.remove('hidden');
+      renderSendZineSheetGrid(sendModalState.targetFrameId);
+    } else if (fmt === 'post') {
+      if (frameWrap) frameWrap.classList.add('hidden');
+      if (pageWrap) pageWrap.classList.add('hidden');
+      if (rotateRow) rotateRow.classList.add('hidden');
+    } else {
+      if (frameWrap) frameWrap.classList.add('hidden');
+      if (pageWrap) pageWrap.classList.remove('hidden');
+      if (rotateRow) rotateRow.classList.add('hidden');
+      const pages = hasOpenZine && app.getPages ? app.getPages() : null;
+      const count = pages ? pages.length : 4;
+      const listEl = document.getElementById('sz-page-list');
+      if (listEl) {
+        sendModalState.pageIndex = Math.max(0, Math.min(count - 1, sendModalState.pageIndex));
+        let html = '';
+        for (let i = 0; i < count; i++) {
+          const lbl = i === 0 ? 'cover' : (i === count - 1 ? 'back' : `p.${i + 1}`);
+          html += `<button type="button" class="prs-btn ${i === sendModalState.pageIndex ? 'active' : ''}" data-sz-page="${i}">${lbl}</button>`;
+        }
+        listEl.innerHTML = html;
+      }
+    }
+  }
+
+  function bindSendToZineModalOnce() {
+    if (sendModalState.bound) return;
+    const modal = document.getElementById('studio-send-zine-modal');
+    if (!modal) return;
+    sendModalState.bound = true;
+
+    const closeModal = () => modal.classList.add('hidden');
+    document.getElementById('btn-sz-close')?.addEventListener('click', closeModal);
+    document.getElementById('btn-sz-cancel')?.addEventListener('click', closeModal);
+    modal.addEventListener('click', e => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.getElementById('sz-create-format-group')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-sz-fmt]');
+      if (!btn) return;
+      sendModalState.createFormat = btn.dataset.szFmt || 'zine8';
+      modal.querySelectorAll('[data-sz-fmt]').forEach(b => b.classList.toggle('active', b === btn));
+      syncSendZinePickerUI();
+    });
+
+    document.getElementById('sz-sheet-grid')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-sz-frame]');
+      if (!btn) return;
+      sendModalState.targetFrameId = btn.dataset.szFrame || 'cover';
+      modal.querySelectorAll('[data-sz-frame]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+
+    document.getElementById('sz-page-list')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-sz-page]');
+      if (!btn) return;
+      sendModalState.pageIndex = parseInt(btn.dataset.szPage, 10) || 0;
+      modal.querySelectorAll('[data-sz-page]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+
+    document.getElementById('sz-fit-group')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-sz-fit]');
+      if (!btn) return;
+      sendModalState.fitMode = btn.dataset.szFit || 'fit';
+      modal.querySelectorAll('[data-sz-fit]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+
+    document.getElementById('btn-sz-confirm')?.addEventListener('click', () => {
+      const autoRot = Boolean(document.getElementById('sz-auto-rotate')?.checked);
+      const dataUrl = sendModalState.dataUrl;
+      closeModal();
+      if (window.ZineApp && window.ZineApp.insertStudioImage) {
+        window.ZineApp.insertStudioImage(dataUrl, {
+          targetFrameId: sendModalState.targetFrameId,
+          pageIndex: sendModalState.pageIndex,
+          fitMode: sendModalState.fitMode,
+          autoRotateTop: autoRot,
+          createFormat: sendModalState.createFormat,
+          toastMsg: sendModalState.toastMsg
+        });
+      }
+    });
+  }
+
+  function openSendToZineModal(dataUrl, sourceLabel, toastMsg) {
+    if (!dataUrl) return;
+    const modal = document.getElementById('studio-send-zine-modal');
+    if (!modal || !window.ZineApp?.insertStudioImage) {
+      insertImageToActiveCanvas(dataUrl, toastMsg);
+      return;
+    }
+
+    bindSendToZineModalOnce();
+    const app = window.ZineApp;
+    sendModalState.dataUrl = dataUrl;
+    sendModalState.toastMsg = toastMsg || 'artwork added to zine!';
+    sendModalState.targetFrameId = (app.getActiveFrameId && app.getActiveFrameId()) || 'cover';
+    sendModalState.pageIndex = (app.getActiveIndex && app.getActiveIndex()) || 0;
+
+    const thumb = document.getElementById('sz-preview-thumb');
+    if (thumb) thumb.src = dataUrl;
+    const srcTag = document.getElementById('sz-source-tag');
+    if (srcTag) srcTag.textContent = sourceLabel || 'studio artwork';
+
+    syncSendZinePickerUI();
+    modal.classList.remove('hidden');
   }
 
   function insertImageToActiveCanvas(dataUrl, toastMsg) {
+    if (window.ZineApp && window.ZineApp.insertStudioImage) {
+      window.ZineApp.insertStudioImage(dataUrl, { toastMsg: toastMsg || 'image added to zine canvas!' });
+      return;
+    }
     if (!window.fabric) return;
     fabric.Image.fromURL(dataUrl, img => {
       const canvas = (window.ZineApp && window.ZineApp.activeCanvas) ? window.ZineApp.activeCanvas() : null;
@@ -2423,12 +2597,7 @@ const EMBEDDED_MASKS = {
         left: canvas.width / 2,
         top: canvas.height / 2,
         originX: 'center',
-        originY: 'center',
-        cornerStyle: 'circle',
-        cornerColor: '#ffffff',
-        cornerStrokeColor: '#000000',
-        borderColor: '#000000',
-        borderScaleFactor: 1.5
+        originY: 'center'
       });
 
       canvas.add(img);
@@ -2446,6 +2615,7 @@ const EMBEDDED_MASKS = {
     renderEmboss: renderEmboss,
     loadPhotoFromFile: loadPhotoFromFile,
     insertImageToActiveCanvas: insertImageToActiveCanvas,
+    openSendToZineModal: openSendToZineModal,
     getCurrentImage: () => state.currentImage,
     getExportDataURL: () => {
       const btnStampCutout = document.getElementById('btn-mode-stamp-cutout');

@@ -930,39 +930,15 @@
   }
 
   function addStitchToActiveZine() {
-    if (!window.fabric) return;
     const cv = generateCleanStitchCanvas();
     const dataUrl = cv.toDataURL('image/png');
-
-    fabric.Image.fromURL(dataUrl, img => {
-      const canvas = (window.ZineApp && window.ZineApp.activeCanvas) ? window.ZineApp.activeCanvas() : null;
-      if (!canvas) {
-        if (window.showScreen) window.showScreen('editor');
-        return;
-      }
-
-      const maxDim = 360;
-      const scale = Math.min(maxDim / img.width, maxDim / img.height);
-      img.set({
-        left: (canvas.width - img.width * scale) / 2,
-        top: (canvas.height - img.height * scale) / 2,
-        scaleX: scale,
-        scaleY: scale,
-        cornerColor: '#ffffff',
-        cornerStrokeColor: '#000000',
-        borderColor: '#ffffff',
-        transparentCorners: false,
-        cornerSize: 8,
-        lockScalingFlip: true
-      });
-
-      canvas.add(img);
-      canvas.setActiveObject(img);
-      canvas.requestRenderAll();
-
-      if (window.showScreen) window.showScreen('editor');
-      if (window.toast) window.toast('cross-stitch ornament added to zine canvas!');
-    });
+    if (window.ZinePhotoEditor && window.ZinePhotoEditor.openSendToZineModal) {
+      window.ZinePhotoEditor.openSendToZineModal(dataUrl, 'cross stitch studio', 'cross-stitch ornament added to zine!');
+      return;
+    }
+    if (window.ZineApp && window.ZineApp.insertStudioImage) {
+      window.ZineApp.insertStudioImage(dataUrl, { toastMsg: 'cross-stitch ornament added to zine!' });
+    }
   }
 
   /* ============================================================

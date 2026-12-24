@@ -626,12 +626,12 @@
             <span>save</span>
           </button>
           <button type="button" class="photo-top-btn primary" id="btn-photo-add-zine"
-            title="insert directly into zine canvas">
+            title="send artwork to a zine page">
             <svg class="icon" viewBox="0 0 24 24" width="15" height="15">
               <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                 stroke-linejoin="round" />
             </svg>
-            <span>add to zine</span>
+            <span>send to zine</span>
           </button>
           <div class="photo-theme-toggle" role="group" aria-label="photo editor theme">
             <button type="button" class="dot-btn dot-ring" id="photo-dot-dark" aria-label="dark mode"
@@ -1445,6 +1445,71 @@
               title="Save timelapse video">
               <span>export video</span>
             </button>
+            <button type="button" class="photo-top-btn" id="btn-co-add-zine" title="Send directly to a zine page">
+              <span>+ send to zine</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Send Artwork to Zine Page Picker Modal -->
+      <div class="overlay hidden" id="studio-send-zine-modal" role="dialog" aria-modal="true" aria-label="send to zine">
+        <div class="modal-box sz-modal-box">
+          <div class="co-export-head">
+            <div>
+              <h3 class="co-crop-title">[ send to zine ]</h3>
+              <p class="co-crop-sub" id="sz-modal-sub">choose which zine page to place this artwork on</p>
+            </div>
+            <button type="button" class="round round-out co-export-close" id="btn-sz-close" aria-label="close">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="sz-preview-strip">
+            <img id="sz-preview-thumb" alt="artwork preview">
+            <div class="sz-preview-meta">
+              <span class="sz-source-tag" id="sz-source-tag">cut out</span>
+              <span class="sz-project-hint" id="sz-project-hint">will be placed into active zine</span>
+            </div>
+          </div>
+
+          <div class="sz-section hidden" id="sz-create-format-wrap">
+            <span class="pcl-title">no open zine yet — create &amp; insert into:</span>
+            <div class="photo-split-dir-switcher" id="sz-create-format-group">
+              <button type="button" class="psd-btn active" data-sz-fmt="zine8">8-page mini zine</button>
+              <button type="button" class="psd-btn" data-sz-fmt="zine4">booklet (4p)</button>
+              <button type="button" class="psd-btn" data-sz-fmt="post">single page</button>
+            </div>
+          </div>
+
+          <div class="sz-section" id="sz-frame-picker-wrap">
+            <span class="pcl-title">target page (8-page sheet)</span>
+            <div class="sz-sheet-grid" id="sz-sheet-grid"></div>
+          </div>
+
+          <div class="sz-section hidden" id="sz-page-picker-wrap">
+            <span class="pcl-title">target page</span>
+            <div class="photo-ratio-switcher" id="sz-page-list"></div>
+          </div>
+
+          <div class="sz-section">
+            <span class="pcl-title">placement size</span>
+            <div class="photo-split-dir-switcher" id="sz-fit-group">
+              <button type="button" class="psd-btn active" data-sz-fit="fit">fit frame (84%)</button>
+              <button type="button" class="psd-btn" data-sz-fit="fill">fill frame (cover)</button>
+            </div>
+            <label class="sz-rotate-row" id="sz-rotate-row">
+              <input type="checkbox" id="sz-auto-rotate" checked>
+              <span>auto-rotate 180° for upside-down fold pages (p.3–6)</span>
+            </label>
+          </div>
+
+          <div class="co-crop-actions">
+            <button type="button" class="photo-top-btn" id="btn-sz-cancel">cancel</button>
+            <button type="button" class="photo-top-btn primary" id="btn-sz-confirm">insert into zine</button>
           </div>
         </div>
       </div>

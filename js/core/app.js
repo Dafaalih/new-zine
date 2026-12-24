@@ -1849,7 +1849,7 @@ const TEXT_PROPS = [
   'hasControls', 'hasBorders', 'hoverCursor',
   'rawText', 'textCase', 'listStyle', 'paraSpacing', 'truncate', 'maxLines',
   'wrapStyle', 'vertTrim', '_isTextureOverlay', '_textureId', 'globalCompositeOperation',
-  'cropX', 'cropY', 'clipPath', 'adjustments', 'effects'
+  'cropX', 'cropY', 'clipPath', 'adjustments', 'effects', '_effectsList', 'photoMask'
 ];
 
 function snap(page) {
@@ -1914,11 +1914,13 @@ function applySnapshot(page, json) {
       });
     }
 
-    // Re-apply adjustments and effects
+    // Re-apply adjustments, photo masks, and effects
     page.canvas.getObjects().forEach(o => {
-      if (o.type === 'image' && (o.adjustments || o.effects)) {
+      if (o.type === 'image' && (o.adjustments || o.effects || o.photoMask || o._effectsList)) {
         if (window.ZineAdjustments) window.ZineAdjustments.applyAdjustments(o);
         else if (window.ZineEffects) window.ZineEffects.applyEffects(o);
+      } else if (o._effectsList && window.ZineEffects) {
+        window.ZineEffects.applyEffects(o);
       }
     });
 
@@ -2492,6 +2494,7 @@ function showImageProps(o) {
         </div>
       </div>
     </div>
+    ${window.ZineEffects && window.ZineEffects.renderPhotoMaskSectionHTML ? window.ZineEffects.renderPhotoMaskSectionHTML(o) : ''}
     ${window.ZineAdjustments ? window.ZineAdjustments.renderSectionHTML(o) : ''}
     ${window.ZineEffects ? window.ZineEffects.renderEffectsSectionHTML(o) : ''}
     ${positionSectionHTML(o)}
@@ -3569,9 +3572,11 @@ function addEnlivenedClipboardObjects(c, rawItems, offset, options) {
             try { window.renderText(o); } catch (err) { /* noop */ }
           }
         }
-        if (o.type === 'image' && (o.adjustments || o.effects)) {
+        if (o.type === 'image' && (o.adjustments || o.effects || o.photoMask || o._effectsList)) {
           if (window.ZineAdjustments) window.ZineAdjustments.applyAdjustments(o);
           else if (window.ZineEffects) window.ZineEffects.applyEffects(o);
+        } else if (o._effectsList && window.ZineEffects) {
+          window.ZineEffects.applyEffects(o);
         }
         o.setCoords();
         added.push(o);
@@ -4905,9 +4910,11 @@ async function loadProject(data) {
             });
           }
           p.canvas.getObjects().forEach(o => {
-            if (o.type === 'image' && (o.adjustments || o.effects)) {
+            if (o.type === 'image' && (o.adjustments || o.effects || o.photoMask || o._effectsList)) {
               if (window.ZineAdjustments) window.ZineAdjustments.applyAdjustments(o);
               else if (window.ZineEffects) window.ZineEffects.applyEffects(o);
+            } else if (o._effectsList && window.ZineEffects) {
+              window.ZineEffects.applyEffects(o);
             }
           });
           if (state.format === 'zine8') {
@@ -5434,6 +5441,95 @@ function setMode(mode) {
 
 window.addEventListener('beforeunload', () => { try { saveNow(); } catch (e) { /* noop */ } });
 
+function insertStudioImage(dataUrl, options) {
+  const opts = options || {};
+  if (!window.fabric || !dataUrl) return;
+
+  if (!activeCanvas()) {
+    const prevCtx = window.__zineContext;
+    window.__zineContext = Object.assign({}, prevCtx || {}, {
+      format: opts.createFormat || 'zine8',
+      designMode: 'framed'
+    });
+    openEditor(null);
+    window.__zineContext = prevCtx;
+  }
+
+  let targetCanvas = activeCanvas();
+  if (state.format !== 'zine8' && typeof opts.pageIndex === 'number' && state.pages[opts.pageIndex]) {
+    showPage(opts.pageIndex);
+    targetCanvas = activeCanvas();
+  }
+  if (!targetCanvas) return;
+
+  fabric.Image.fromURL(dataUrl, img => {
+    if (!img) {
+      toast('could not load studio image');
+      return;
+    }
+
+    let cx = state.pageW / 2;
+    let cy = state.pageH / 2;
+    let boxW = state.pageW;
+    let boxH = state.pageH;
+    let angle = 0;
+
+    if (state.format === 'zine8') {
+      const targetFrame = (opts.targetFrameId && ZINE8_FRAMES.find(f => f.id === opts.targetFrameId))
+        || (state.activeFrameId && ZINE8_FRAMES.find(f => f.id === state.activeFrameId))
+        || ZINE8_FRAMES.find(f => f.id === 'cover')
+        || ZINE8_FRAMES[1];
+      state.activeFrameId = targetFrame.id;
+      cx = targetFrame.col * SHEET.FW + SHEET.FW / 2;
+      cy = targetFrame.row * SHEET.FH + SHEET.FH / 2;
+      boxW = SHEET.FW;
+      boxH = SHEET.FH;
+      if (targetFrame.rotated && opts.autoRotateTop !== false) {
+        angle = 180;
+      }
+    }
+
+    const fillMode = opts.fitMode === 'fill';
+    const ratioFactor = fillMode ? 0.98 : 0.84;
+    const scale = fillMode
+      ? Math.max((boxW * ratioFactor) / img.width, (boxH * ratioFactor) / img.height)
+      : Math.min((boxW * ratioFactor) / img.width, (boxH * ratioFactor) / img.height);
+
+    img.set({
+      left: cx,
+      top: cy,
+      originX: 'center',
+      originY: 'center',
+      scaleX: scale,
+      scaleY: scale,
+      angle: angle
+    });
+    img.setCoords();
+    targetCanvas.add(img);
+    if (state.format === 'zine8') {
+      updateObjectClip(img);
+    }
+    targetCanvas.setActiveObject(img);
+    targetCanvas.requestRenderAll();
+
+    showScreen('editor');
+    if (window.innerWidth <= 768 && window.ZineLayers?.close) {
+      window.ZineLayers.close();
+    }
+    buildToolbar();
+    refreshProps();
+    if (window.ZineLayers && typeof window.ZineLayers.render === 'function') {
+      window.ZineLayers.render();
+    }
+    markChange();
+    saveNow();
+    requestAnimationFrame(() => {
+      if (state.pages.length) fitToScreen();
+    });
+    toast(opts.toastMsg || 'added to zine!');
+  }, { crossOrigin: 'anonymous' });
+}
+
 window.ZineApp = {
   getSheetCanvas: () => state.sheet?.canvas || null,
   getPages: () => state.pages,
@@ -5442,6 +5538,8 @@ window.ZineApp = {
   getGuidesOn: () => guidesOn,
   getFrameBackgrounds: () => state.frameBackgrounds,
   getActiveFrameId: () => state.activeFrameId || 'cover',
+  ZINE8_FRAMES: ZINE8_FRAMES,
+  insertStudioImage: insertStudioImage,
   setBackgroundColor: (val, all) => setCanvasBackgroundColor(val, all),
   refreshBackgroundDrawer: () => {
     const d = $('#propsDrawer');
