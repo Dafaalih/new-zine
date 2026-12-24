@@ -4308,6 +4308,89 @@ async function replacePhoto(targetObj) {
   $('#file-replace').click();
 }
 
+function cloneJsonProp(val) {
+  if (!val || typeof val !== 'object') return val;
+  try {
+    return JSON.parse(JSON.stringify(val));
+  } catch (_) {
+    return val;
+  }
+}
+
+async function replacePhotoWithSrc(target, rawSrc, canvasOverride) {
+  const c = canvasOverride || target?.canvas || activeCanvas();
+  if (!c || !target || target.type !== 'image' || !rawSrc) return null;
+  const newImg = await new Promise((resolve, reject) => {
+    fabric.Image.fromURL(rawSrc, im => im ? resolve(im) : reject(new Error('image')), { crossOrigin: 'anonymous' });
+  });
+
+  // Preserve position, rendered box dimensions, orientation, opacity, clipping, locks, and blend mode
+  newImg.set({
+    left: target.left,
+    top: target.top,
+    scaleX: target.scaleX * ((target.width || 1) / (newImg.width || 1)),
+    scaleY: target.scaleY * ((target.height || 1) / (newImg.height || 1)),
+    angle: target.angle,
+    skewX: target.skewX || 0,
+    skewY: target.skewY || 0,
+    originX: target.originX,
+    originY: target.originY,
+    opacity: target.opacity,
+    flipX: target.flipX,
+    flipY: target.flipY,
+    clipPath: target.clipPath,
+    id: target.id,
+    name: target.name,
+    visible: target.visible !== false,
+    selectable: target.selectable !== false,
+    evented: target.evented !== false,
+    lockMovementX: !!target.lockMovementX,
+    lockMovementY: !!target.lockMovementY,
+    lockRotation: !!target.lockRotation,
+    lockScalingX: !!target.lockScalingX,
+    lockScalingY: !!target.lockScalingY,
+    hasControls: target.hasControls !== false,
+    hasBorders: target.hasBorders !== false,
+    hoverCursor: target.hoverCursor,
+    globalCompositeOperation: target.globalCompositeOperation || 'source-over',
+    shadow: target.shadow || null
+  });
+
+  // Preserve non-destructive photo effects: Halftone, Threshold, Posterize, Gradient Map, Xerox, Figma Effects, & Masks
+  if (target.adjustments) newImg.adjustments = cloneJsonProp(target.adjustments);
+  if (target.effects) newImg.effects = cloneJsonProp(target.effects);
+  if (Array.isArray(target._effectsList) && target._effectsList.length) {
+    newImg._effectsList = cloneJsonProp(target._effectsList);
+  }
+  if (target.photoMask) newImg.photoMask = cloneJsonProp(target.photoMask);
+
+  newImg.setCoords();
+
+  // Keep the same z-index
+  const idx = c.getObjects().indexOf(target);
+  c.remove(target);
+  if (idx >= 0) {
+    c.insertAt(newImg, idx, false);
+  } else {
+    c.add(newImg);
+  }
+
+  // Re-apply adjustments (e.g. halftone), layer effects, and photo masks onto the new image bitmap
+  if (newImg.adjustments && window.ZineAdjustments && window.ZineAdjustments.applyAdjustments) {
+    window.ZineAdjustments.applyAdjustments(newImg);
+  } else if ((newImg._effectsList || newImg.photoMask) && window.ZineEffects && window.ZineEffects.applyEffects) {
+    window.ZineEffects.applyEffects(newImg);
+  } else if (newImg.effects && window.ZineEffects && window.ZineEffects.applyEffects) {
+    window.ZineEffects.applyEffects(newImg);
+  }
+
+  c.setActiveObject(newImg);
+  c.requestRenderAll();
+  refreshProps();
+  markChange();
+  return newImg;
+}
+
 $('#file-replace').addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -4319,36 +4402,7 @@ $('#file-replace').addEventListener('change', async e => {
   try {
     let src = await fileToDataURL(file);
     src = await downscaleDataURL(src, 1600);
-    const newImg = await new Promise((resolve, reject) => {
-      fabric.Image.fromURL(src, im => im ? resolve(im) : reject(new Error('image')), { crossOrigin: 'anonymous' });
-    });
-    // Preserve position, scale, angle, opacity, clipPath, etc.
-    newImg.set({
-      left: target.left,
-      top: target.top,
-      scaleX: target.scaleX * (target.width / newImg.width),
-      scaleY: target.scaleY * (target.height / newImg.height),
-      angle: target.angle,
-      originX: target.originX,
-      originY: target.originY,
-      opacity: target.opacity,
-      flipX: target.flipX,
-      flipY: target.flipY,
-      clipPath: target.clipPath
-    });
-    newImg.setCoords();
-    // Keep the same z-index
-    const idx = c.getObjects().indexOf(target);
-    c.remove(target);
-    if (idx >= 0) {
-      c.insertAt(newImg, idx, false);
-    } else {
-      c.add(newImg);
-    }
-    c.setActiveObject(newImg);
-    c.requestRenderAll();
-    refreshProps();
-    markChange();
+    await replacePhotoWithSrc(target, src, c);
     toast('photo replaced');
   } catch (err) {
     toast('could not replace photo');
@@ -6418,6 +6472,7 @@ window.ZineApp = {
   getDocumentColorInfo: getDocumentColorInfo,
   TEXT_PROPS: TEXT_PROPS,
   replacePhoto: replacePhoto,
+  replacePhotoWithSrc: replacePhotoWithSrc,
   removePhotoBg: imgObj => window.ZineBgRemover?.openForObject?.(imgObj),
   refreshProps: refreshProps
 };
