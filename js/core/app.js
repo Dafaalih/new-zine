@@ -204,6 +204,7 @@ const state = {
   safeArea: false,
   doodleMode: false,
   doodleColor: '#000000',
+  penFill: 'transparent',
   doodleSize: 4,
   doodleBrush: 'pen',
   sheet: null,
@@ -1517,6 +1518,7 @@ function wireCanvas(page) {
     if (window.ZineSnapping && window.ZineSnapping.clearGuides) {
       window.ZineSnapping.clearGuides(c);
     }
+    if (state.doodleMode) return;
     hideProps();
   });
 
@@ -1642,6 +1644,12 @@ function showPage(i) {
   if (!state.pages.length) return;
   commitEditing();
   if (state.crop) exitCrop(false);
+  if (state.doodleMode) {
+    exitPenTool(false);
+    const prevC = activeCanvas();
+    if (prevC) prevC.isDrawingMode = false;
+    state.doodleMode = false;
+  }
 
   state.active = clamp(i, 0, state.pages.length - 1);
   state.pages.forEach((p, idx) => {
@@ -1849,7 +1857,7 @@ const TEXT_PROPS = [
   'hasControls', 'hasBorders', 'hoverCursor',
   'rawText', 'textCase', 'listStyle', 'paraSpacing', 'truncate', 'maxLines',
   'wrapStyle', 'vertTrim', '_isTextureOverlay', '_textureId', 'globalCompositeOperation',
-  'cropX', 'cropY', 'clipPath', 'adjustments', 'effects', '_effectsList', 'photoMask'
+  'cropX', 'cropY', 'clipPath', 'adjustments', 'effects', '_effectsList', 'photoMask', '_isPenShape'
 ];
 
 function snap(page) {
@@ -2343,9 +2351,10 @@ function openFitFrameDrawer() {
 
 function showShapeProps(o) {
   const isDoodle = o.type === 'path';
-  const typeName = isDoodle ? 'Doodle' : (o.type === 'circle' ? 'Circle' : (o.type === 'triangle' ? 'Triangle' : (o.type === 'rect' ? 'Rectangle' : 'Shape')));
+  const typeName = o._isPenShape ? 'Pen Path' : (isDoodle ? 'Doodle' : (o.type === 'circle' ? 'Circle' : (o.type === 'triangle' ? 'Triangle' : (o.type === 'rect' ? 'Rectangle' : 'Shape'))));
   const strokeW = Math.round(o.strokeWidth || 0);
   const opacityPct = Math.round((o.opacity ?? 1) * 100);
+  const hasFill = Boolean(o.fill && o.fill !== 'transparent');
 
   let html = `
     <div class="tp-modern-header">
@@ -2354,8 +2363,17 @@ function showShapeProps(o) {
     </div>
   `;
 
-  if (!isDoodle) {
-    html += canvaColorSectionHTML('fill', o.fill, 'Fill Color');
+  if (!isDoodle || o._isPenShape || hasFill) {
+    html += canvaColorSectionHTML('fill', hasFill ? o.fill : '#000000', isDoodle ? 'Fill Color' : 'Fill Color');
+    if (isDoodle) {
+      html += `
+        <div class="tp-card-box" style="padding-top:6px !important;padding-bottom:10px !important;">
+          <button type="button" class="tp-btn-modern ${!hasFill ? 'primary' : ''}" data-action="clear-path-fill" style="width:100%;height:30px;font-size:11.5px;">
+            ${hasFill ? 'Clear Fill (Transparent)' : 'No Fill (Stroke Only)'}
+          </button>
+        </div>
+      `;
+    }
   }
 
   html += canvaStrokeSectionHTML(o.stroke || '#000000', strokeW);
@@ -2737,7 +2755,12 @@ function applyProp(prop, val) {
     case 'doodleColor':
       state.doodleColor = val;
       if (c && c.freeDrawingBrush) c.freeDrawingBrush.color = val;
-      break;
+      if (typeof _penRedrawOverlay === 'function') _penRedrawOverlay();
+      return;
+    case 'penFill':
+      state.penFill = val;
+      if (typeof _penRedrawOverlay === 'function') _penRedrawOverlay();
+      return;
     case 'fill':
       if (typeof val === 'string' && val.startsWith('{')) {
         try {
@@ -2828,12 +2851,14 @@ function applyProp(prop, val) {
       if (!c) return;
       const objs = c.getActiveObjects();
       let curColor = '#000000';
-      if (objs.length) {
+      if (objs.length && prop !== 'bgColor' && prop !== 'doodleColor' && prop !== 'penFill') {
         curColor = (prop === 'stroke' ? objs[0].stroke : objs[0].fill) || '#000000';
       } else if (prop === 'bgColor') {
         curColor = (state.format === 'zine8' ? (state.frameBackgrounds[state.activeFrameId || 'cover'] || '#ffffff') : (c.backgroundColor || '#ffffff'));
       } else if (prop === 'doodleColor') {
         curColor = state.doodleColor || '#000000';
+      } else if (prop === 'penFill') {
+        curColor = (state.penFill && state.penFill !== 'transparent') ? state.penFill : '#000000';
       }
       if (window.FigmaColorPicker) {
         window.FigmaColorPicker.open(customSw, curColor, (colorStr) => {
@@ -2916,6 +2941,12 @@ function applyProp(prop, val) {
       case 'flip-h':
         objs.forEach(o => o.set('flipX', !o.flipX));
         break;
+      case 'clear-path-fill':
+        objs.forEach(o => { if (o.type === 'path') { o.set('fill', 'transparent'); o.dirty = true; } });
+        c.requestRenderAll();
+        markChange(activePage());
+        refreshProps();
+        return;
       case 'flip-v':
         objs.forEach(o => o.set('flipY', !o.flipY));
         break;
@@ -3081,6 +3112,12 @@ function handleTool(tool) {
   // Hanya satu panel terbuka: tutup panel lain sebelum membuka alat.
   if (['templates', 'background', 'shape', 'texture', 'doodle', 'fit-frame', 'upload'].includes(tool)) {
     if (window.TextPanel && window.TextPanel.isOpen()) window.TextPanel.close();
+  }
+  if (tool !== 'doodle' && tool !== 'select' && state.doodleMode) {
+    exitPenTool(true);
+    const prevC = activeCanvas();
+    if (prevC) prevC.isDrawingMode = false;
+    state.doodleMode = false;
   }
   if (tool === 'text') hideProps();
 
@@ -4527,7 +4564,8 @@ function rotate180() {
 // ---- Shared doodle drawer HTML ----
 function doodleDrawerHTML() {
   const isFree = state.doodleBrush !== 'pen';
-  let pillStyle = `background:${state.doodleColor || '#000000'};`;
+  const nodeCount = _pen.nodes.length;
+  const hasPenFill = Boolean(state.penFill && state.penFill !== 'transparent');
   return `
     <div class="tp-modern-header">
       <span class="tp-modern-title">${isFree ? 'Doodle' : 'Pen Tool'}</span>
@@ -4547,8 +4585,18 @@ function doodleDrawerHTML() {
       </div>
     </div>
 
-    <!-- Color Card -->
-    ${canvaColorSectionHTML('doodleColor', state.doodleColor, 'Color')}
+    <!-- Stroke Color Card -->
+    ${canvaColorSectionHTML('doodleColor', state.doodleColor, isFree ? 'Color' : 'Stroke Color')}
+
+    ${!isFree ? `
+    <!-- Fill Color Card (Illustrator style) -->
+    ${canvaColorSectionHTML('penFill', hasPenFill ? state.penFill : '#000000', 'Fill Color')}
+    <div class="tp-card-box" style="padding-top:6px !important;padding-bottom:10px !important;">
+      <button type="button" class="tp-btn-modern ${!hasPenFill ? 'primary' : ''}" data-action="pen-toggle-nofill" style="width:100%;height:30px;font-size:11.5px;">
+        ${hasPenFill ? 'Clear Fill (Stroke Only)' : 'No Fill (Transparent)'}
+      </button>
+    </div>
+    ` : ''}
 
     <!-- Size Slider Card -->
     <div class="tp-card-box tp-control-card">
@@ -4557,8 +4605,8 @@ function doodleDrawerHTML() {
         <span class="tp-card-badge" id="val-doodleSize">${state.doodleSize} px</span>
       </div>
       <div class="tp-slider-track-wrap">
-        <span class="tp-icon-a-sm" style="font-size:11px">1</span>
-        <input type="range" min="1" max="40" step="1" value="${state.doodleSize}" data-prop="doodleSize" class="tp-modern-range" aria-label="brush size">
+        <span class="tp-icon-a-sm" style="font-size:11px">${isFree ? 1 : 0}</span>
+        <input type="range" min="${isFree ? 1 : 0}" max="40" step="1" value="${state.doodleSize}" data-prop="doodleSize" class="tp-modern-range" aria-label="brush size">
         <span class="tp-icon-a-lg" style="font-size:15px">40</span>
       </div>
     </div>
@@ -4566,11 +4614,18 @@ function doodleDrawerHTML() {
     ${!isFree ? `
     <!-- Pen Tool Actions Card -->
     <div class="tp-card-box">
-      <span class="tp-card-tag">Pen Tool Shortcut</span>
-      <p style="font-size:11px;color:rgba(255,255,255,0.7);margin:4px 0 8px;line-height:1.4">Click canvas to add points · Double-click to close · ESC to cancel</p>
-      <div style="display:flex;gap:6px">
-        <button type="button" class="tp-btn-modern" data-action="pen-undo-point" style="flex:1">↩ Undo Point</button>
-        <button type="button" class="tp-btn-modern primary" data-action="pen-finish" style="flex:1">Finish Shape</button>
+      <div class="tp-card-header-row" style="margin-bottom:4px;">
+        <span class="tp-card-tag" style="margin:0;">Illustrator Pen</span>
+        <span class="tp-card-badge" id="pen-point-count">${nodeCount} ${nodeCount === 1 ? 'point' : 'points'}</span>
+      </div>
+      <p style="font-size:11px;color:var(--ui-muted,rgba(255,255,255,0.68));margin:4px 0 8px;line-height:1.45">
+        Click = corner · Drag = Bézier curve · Alt+Drag = break handle · Shift = 45° · Click 1st point = close · Enter / Dbl-click = finish
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <button type="button" class="tp-btn-modern" data-action="pen-undo-point" ${nodeCount < 1 ? 'disabled' : ''}>↩ Undo Point</button>
+        <button type="button" class="tp-btn-modern" data-action="pen-clear" ${nodeCount < 1 ? 'disabled' : ''}>Clear</button>
+        <button type="button" class="tp-btn-modern" data-action="pen-close" ${nodeCount < 3 ? 'disabled' : ''}>Close Shape</button>
+        <button type="button" class="tp-btn-modern primary" data-action="pen-finish" ${nodeCount < 2 ? 'disabled' : ''}>Finish Path</button>
       </div>
     </div>
     ` : ''}
@@ -4587,6 +4642,8 @@ function toggleDoodle() {
   state.doodleMode = !state.doodleMode;
 
   if (state.doodleMode) {
+    c.discardActiveObject();
+    c.requestRenderAll();
     if (state.doodleBrush === 'pen') {
       c.isDrawingMode = false;
       startPenTool();
@@ -4594,150 +4651,627 @@ function toggleDoodle() {
       c.isDrawingMode = true;
       c.freeDrawingBrush = new fabric.PencilBrush(c);
       c.freeDrawingBrush.color = state.doodleColor;
-      c.freeDrawingBrush.width = state.doodleSize;
+      c.freeDrawingBrush.width = Math.max(1, state.doodleSize);
     }
     openDrawer(doodleDrawerHTML());
-    toast(state.doodleBrush === 'pen' ? 'pen tool on — click to place points' : 'doodle on (ESC to exit)');
+    toast(state.doodleBrush === 'pen' ? 'pen tool on — click or drag to draw bezier curves' : 'doodle on (ESC to exit)');
   } else {
-    exitPenTool();
+    exitPenTool(true);
     c.isDrawingMode = false;
     toast('doodle mode off');
     hideProps();
   }
 }
 
-// ---- PEN TOOL (vector path builder) ----
-let _penPoints = [];      // array of {x, y}
-let _penPreviewLine = null; // live preview polyline
-let _penCanvas = null;
+// ---- ILLUSTRATOR-STYLE VECTOR PEN TOOL ----
+const _pen = {
+  canvas: null,
+  nodes: [],          // { x, y, inX, inY, outX, outY, broken? }
+  cursor: null,       // { x, y, shift, alt }
+  dragMode: null,     // null | 'new-node' | 'close-drag' | 'retract-or-drag-last' | 'move-node' | 'move-in' | 'move-out' | 'convert-node'
+  dragIdx: -1,
+  activeIdx: -1,
+  downScreen: null,
+  prevWorld: null,
+  moved: false,
+  closeHover: false,
+  hoverTarget: null,  // { type, idx }
+  beforeSnap: null
+};
+
+function _penSyncUI() {
+  const d = $('#propsDrawer');
+  if (!d || !state.doodleMode || state.doodleBrush !== 'pen') return;
+  const count = _pen.nodes.length;
+  const badge = d.querySelector('#pen-point-count');
+  if (badge) badge.textContent = count + (count === 1 ? ' point' : ' points');
+  const bUndo = d.querySelector('[data-action="pen-undo-point"]');
+  const bClear = d.querySelector('[data-action="pen-clear"]');
+  const bClose = d.querySelector('[data-action="pen-close"]');
+  const bFin = d.querySelector('[data-action="pen-finish"]');
+  if (bUndo) bUndo.disabled = count < 1;
+  if (bClear) bClear.disabled = count < 1;
+  if (bClose) bClose.disabled = count < 3;
+  if (bFin) bFin.disabled = count < 2;
+}
+
+function _penHasHandle(n, which) {
+  if (!n) return false;
+  const hx = which === 'in' ? n.inX : n.outX;
+  const hy = which === 'in' ? n.inY : n.outY;
+  return Math.hypot(hx - n.x, hy - n.y) > 0.75;
+}
+
+function _penSnap45(origin, pt) {
+  const dx = pt.x - origin.x;
+  const dy = pt.y - origin.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1e-3) return { x: pt.x, y: pt.y };
+  const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+  return {
+    x: origin.x + Math.cos(angle) * dist,
+    y: origin.y + Math.sin(angle) * dist
+  };
+}
+
+function _penClearOverlay(c) {
+  if (!c) return;
+  if (c.contextTop && typeof c.clearContext === 'function') {
+    c.clearContext(c.contextTop);
+  }
+}
+
+function _penHitTest(ptr, c) {
+  const nodes = _pen.nodes;
+  if (!nodes.length || !c) return null;
+  const z = c.getZoom() || 1;
+  const closeTol = 11 / z;
+  const anchorTol = 8 / z;
+  const handleTol = 8 / z;
+
+  // 1. Check close target on first anchor when >= 2 points placed
+  if (nodes.length >= 2) {
+    const first = nodes[0];
+    if (Math.hypot(ptr.x - first.x, ptr.y - first.y) <= closeTol) {
+      return { type: 'first-anchor', idx: 0 };
+    }
+  }
+
+  // 2. Check visible control handles on active / neighboring / first nodes
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i];
+    const showHandles = (i === _pen.activeIdx || i === nodes.length - 1 || i === 0);
+    if (!showHandles) continue;
+    if (_penHasHandle(n, 'out') && Math.hypot(ptr.x - n.outX, ptr.y - n.outY) <= handleTol) {
+      return { type: 'out', idx: i };
+    }
+    if (_penHasHandle(n, 'in') && Math.hypot(ptr.x - n.inX, ptr.y - n.inY) <= handleTol) {
+      return { type: 'in', idx: i };
+    }
+  }
+
+  // 3. Check last anchor (click-to-retract / drag outgoing handle)
+  const lastIdx = nodes.length - 1;
+  if (lastIdx >= 0 && Math.hypot(ptr.x - nodes[lastIdx].x, ptr.y - nodes[lastIdx].y) <= anchorTol) {
+    return { type: 'last-anchor', idx: lastIdx };
+  }
+
+  // 4. Check remaining intermediate anchors
+  for (let i = nodes.length - 2; i >= 0; i--) {
+    if (Math.hypot(ptr.x - nodes[i].x, ptr.y - nodes[i].y) <= anchorTol) {
+      return { type: 'anchor', idx: i };
+    }
+  }
+
+  return null;
+}
+
+function _penTracePath2D(ctx, nodes, closed) {
+  if (!nodes.length) return;
+  ctx.beginPath();
+  ctx.moveTo(nodes[0].x, nodes[0].y);
+  for (let i = 1; i < nodes.length; i++) {
+    const prev = nodes[i - 1];
+    const curr = nodes[i];
+    if (_penHasHandle(prev, 'out') || _penHasHandle(curr, 'in')) {
+      ctx.bezierCurveTo(prev.outX, prev.outY, curr.inX, curr.inY, curr.x, curr.y);
+    } else {
+      ctx.lineTo(curr.x, curr.y);
+    }
+  }
+  if (closed && nodes.length >= 2) {
+    const last = nodes[nodes.length - 1];
+    const first = nodes[0];
+    if (_penHasHandle(last, 'out') || _penHasHandle(first, 'in')) {
+      ctx.bezierCurveTo(last.outX, last.outY, first.inX, first.inY, first.x, first.y);
+      ctx.closePath();
+    } else {
+      ctx.closePath();
+    }
+  }
+}
+
+function _penRedrawOverlay() {
+  const c = _pen.canvas;
+  if (!c) return;
+  const ctx = c.contextTop;
+  if (!ctx) return;
+
+  c.clearContext(ctx);
+  if (!state.doodleMode || state.doodleBrush !== 'pen') return;
+
+  const nodes = _pen.nodes;
+  const z = c.getZoom() || 1;
+  const dpr = typeof c.getRetinaScaling === 'function' ? c.getRetinaScaling() : 1;
+  const vpt = c.viewportTransform || [1, 0, 0, 1, 0, 0];
+
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.transform(vpt[0], vpt[1], vpt[2], vpt[3], vpt[4], vpt[5]);
+
+  const strokeW = Math.max(0, Number(state.doodleSize) || 0);
+  const strokeCol = state.doodleColor || '#000000';
+  const fillCol = (state.penFill && state.penFill !== 'transparent') ? state.penFill : null;
+  const accent = '#2563eb';
+  const handleCol = '#38bdf8';
+
+  // 1. Committed preview stroke + fill
+  if (nodes.length >= 2) {
+    _penTracePath2D(ctx, nodes, _pen.closeHover);
+    if (fillCol && (nodes.length >= 3 || _pen.closeHover)) {
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = fillCol;
+      ctx.fill();
+      ctx.restore();
+    }
+    if (strokeW > 0) {
+      ctx.save();
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = strokeW;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Crisp Illustrator vector guide hairline
+    ctx.save();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.25 / z;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. Live rubber-band preview from last anchor to cursor
+  if (nodes.length >= 1 && _pen.cursor && !_pen.dragMode) {
+    const last = nodes[nodes.length - 1];
+    let targetPt = _pen.cursor;
+    if (_pen.closeHover) {
+      targetPt = { x: nodes[0].x, y: nodes[0].y };
+    } else if (_pen.cursor.shift) {
+      targetPt = _penSnap45(last, _pen.cursor);
+    }
+
+    ctx.save();
+    ctx.strokeStyle = handleCol;
+    ctx.lineWidth = 1.4 / z;
+    ctx.setLineDash([5 / z, 4 / z]);
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    if (_pen.closeHover && _penHasHandle(nodes[0], 'in')) {
+      ctx.bezierCurveTo(last.outX, last.outY, nodes[0].inX, nodes[0].inY, nodes[0].x, nodes[0].y);
+    } else if (_penHasHandle(last, 'out')) {
+      ctx.bezierCurveTo(last.outX, last.outY, targetPt.x, targetPt.y, targetPt.x, targetPt.y);
+    } else {
+      ctx.lineTo(targetPt.x, targetPt.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3. Control handles (in / out lines + circles)
+  const hRad = 3.6 / z;
+  nodes.forEach((n, idx) => {
+    const show = (idx === _pen.activeIdx || idx === nodes.length - 1 || idx === 0);
+    if (!show) return;
+
+    const drawHandle = (hx, hy, isOut) => {
+      if (Math.hypot(hx - n.x, hy - n.y) <= 0.75) return;
+      ctx.save();
+      ctx.strokeStyle = handleCol;
+      ctx.lineWidth = 1.15 / z;
+      ctx.beginPath();
+      ctx.moveTo(n.x, n.y);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+
+      ctx.fillStyle = isOut ? handleCol : '#ffffff';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.35 / z;
+      ctx.beginPath();
+      ctx.arc(hx, hy, hRad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    drawHandle(n.inX, n.inY, false);
+    drawHandle(n.outX, n.outY, true);
+  });
+
+  // 4. Anchor squares + close-path target ring
+  const sq = 7 / z;
+  nodes.forEach((n, idx) => {
+    const isAct = idx === _pen.activeIdx || idx === nodes.length - 1;
+    const isHover = _pen.hoverTarget && _pen.hoverTarget.idx === idx && _pen.hoverTarget.type.includes('anchor');
+    ctx.save();
+    ctx.fillStyle = isAct ? accent : '#ffffff';
+    ctx.strokeStyle = isHover ? '#ffffff' : accent;
+    ctx.lineWidth = 1.4 / z;
+    ctx.fillRect(n.x - sq / 2, n.y - sq / 2, sq, sq);
+    ctx.strokeRect(n.x - sq / 2, n.y - sq / 2, sq, sq);
+    ctx.restore();
+
+    if (idx === 0 && _pen.closeHover) {
+      ctx.save();
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 2 / z;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 9 / z, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+
+  ctx.restore();
+}
 
 function startPenTool() {
   const c = activeCanvas();
   if (!c) return;
-  _penCanvas = c;
-  _penPoints = [];
-  _penPreviewLine = null;
+  if (_pen.canvas && _pen.canvas !== c) {
+    exitPenTool(false);
+  }
+  _pen.canvas = c;
+  _pen.nodes = [];
+  _pen.cursor = null;
+  _pen.dragMode = null;
+  _pen.dragIdx = -1;
+  _pen.activeIdx = -1;
+  _pen.closeHover = false;
+  _pen.hoverTarget = null;
+  _pen.beforeSnap = null;
+
   c.defaultCursor = 'crosshair';
   c.hoverCursor = 'crosshair';
   c.selection = false;
 
+  c.off('mouse:move', _penMouseMove);
+  c.off('mouse:down', _penMouseDown);
+  c.off('mouse:up', _penMouseUp);
+  c.off('mouse:dblclick', _penFinish);
+  c.off('after:render', _penRedrawOverlay);
+
   c.on('mouse:move', _penMouseMove);
   c.on('mouse:down', _penMouseDown);
+  c.on('mouse:up', _penMouseUp);
   c.on('mouse:dblclick', _penFinish);
+  c.on('after:render', _penRedrawOverlay);
+
+  _penClearOverlay(c);
+  _penSyncUI();
 }
 
 function exitPenTool(commit) {
-  const c = _penCanvas || activeCanvas();
-  if (!c) return;
-  c.off('mouse:move', _penMouseMove);
-  c.off('mouse:down', _penMouseDown);
-  c.off('mouse:dblclick', _penFinish);
-  c.defaultCursor = 'default';
-  c.hoverCursor = 'move';
-  c.selection = true;
+  const c = _pen.canvas || activeCanvas();
+  if (c) {
+    c.off('mouse:move', _penMouseMove);
+    c.off('mouse:down', _penMouseDown);
+    c.off('mouse:up', _penMouseUp);
+    c.off('mouse:dblclick', _penFinish);
+    c.off('after:render', _penRedrawOverlay);
+    c.defaultCursor = 'default';
+    c.hoverCursor = 'move';
+    c.selection = true;
+    _penClearOverlay(c);
 
-  // Remove preview line
-  if (_penPreviewLine) { c.remove(_penPreviewLine); _penPreviewLine = null; }
+    // Defensive cleanup of any legacy dot markers if present
+    const dots = c.getObjects().filter(o => o.data && o.data._penDot);
+    dots.forEach(d => c.remove(d));
 
-  if (commit && _penPoints.length >= 2) {
-    _commitPenPath(c);
+    if (commit && _pen.nodes.length >= 2) {
+      _commitPenPath(c, false);
+    }
   }
-  _penPoints = [];
-  _penCanvas = null;
+  _pen.nodes = [];
+  _pen.cursor = null;
+  _pen.dragMode = null;
+  _pen.dragIdx = -1;
+  _pen.activeIdx = -1;
+  _pen.closeHover = false;
+  _pen.hoverTarget = null;
+  _pen.canvas = null;
 }
 
 function _penMouseMove(opt) {
-  const c = _penCanvas;
-  if (!c || _penPoints.length === 0) return;
+  const c = _pen.canvas;
+  if (!c) return;
   const ptr = c.getPointer(opt.e);
+  const shift = !!(opt.e && opt.e.shiftKey);
+  const alt = !!(opt.e && opt.e.altKey);
+  const ctrl = !!(opt.e && (opt.e.ctrlKey || opt.e.metaKey));
+  _pen.cursor = { x: ptr.x, y: ptr.y, shift, alt, ctrl };
 
-  // Build a temporary polyline showing the current path + cursor
-  const previewPts = _penPoints.concat([{ x: ptr.x, y: ptr.y }]);
+  if (_pen.dragMode) {
+    if (_pen.downScreen) {
+      const distScreen = Math.hypot((opt.e.clientX || 0) - _pen.downScreen.x, (opt.e.clientY || 0) - _pen.downScreen.y);
+      if (distScreen > 3) _pen.moved = true;
+    }
 
-  if (_penPreviewLine) c.remove(_penPreviewLine);
-  _penPreviewLine = new fabric.Polyline(previewPts, {
-    fill: 'transparent',
-    stroke: state.doodleColor,
-    strokeWidth: Math.max(1, state.doodleSize),
-    strokeDashArray: [6, 4],
-    selectable: false,
-    evented: false,
-    originX: 'left',
-    originY: 'top'
-  });
-  c.add(_penPreviewLine);
-  c.requestRenderAll();
+    const n = _pen.nodes[_pen.dragIdx];
+    if (n && _pen.moved) {
+      if (_pen.dragMode === 'new-node' || _pen.dragMode === 'convert-node' || _pen.dragMode === 'close-drag') {
+        const hp = shift ? _penSnap45(n, ptr) : ptr;
+        n.outX = hp.x;
+        n.outY = hp.y;
+        if (!alt) {
+          n.inX = 2 * n.x - hp.x;
+          n.inY = 2 * n.y - hp.y;
+          n.broken = false;
+        } else {
+          n.broken = true;
+        }
+      } else if (_pen.dragMode === 'retract-or-drag-last') {
+        const hp = shift ? _penSnap45(n, ptr) : ptr;
+        n.outX = hp.x;
+        n.outY = hp.y;
+        if (!_penHasHandle(n, 'in') && !alt) {
+          n.inX = 2 * n.x - hp.x;
+          n.inY = 2 * n.y - hp.y;
+        } else if (alt) {
+          n.broken = true;
+        }
+      } else if (_pen.dragMode === 'move-out') {
+        const hp = shift ? _penSnap45(n, ptr) : ptr;
+        n.outX = hp.x;
+        n.outY = hp.y;
+        if (!alt && !n.broken) {
+          n.inX = 2 * n.x - hp.x;
+          n.inY = 2 * n.y - hp.y;
+        } else if (alt) {
+          n.broken = true;
+        }
+      } else if (_pen.dragMode === 'move-in') {
+        const hp = shift ? _penSnap45(n, ptr) : ptr;
+        n.inX = hp.x;
+        n.inY = hp.y;
+        if (!alt && !n.broken) {
+          n.outX = 2 * n.x - hp.x;
+          n.outY = 2 * n.y - hp.y;
+        } else if (alt) {
+          n.broken = true;
+        }
+      } else if (_pen.dragMode === 'move-node') {
+        const base = _pen.beforeSnap || n;
+        const targetPos = shift ? _penSnap45({ x: base.x, y: base.y }, ptr) : ptr;
+        const dx = targetPos.x - n.x;
+        const dy = targetPos.y - n.y;
+        n.x += dx; n.y += dy;
+        n.inX += dx; n.inY += dy;
+        n.outX += dx; n.outY += dy;
+      }
+    }
+    _penRedrawOverlay();
+    return;
+  }
+
+  const hit = _penHitTest(ptr, c);
+  _pen.hoverTarget = hit;
+  _pen.closeHover = Boolean(hit && hit.type === 'first-anchor');
+
+  if (hit && (hit.type === 'in' || hit.type === 'out' || hit.type === 'anchor')) {
+    c.defaultCursor = 'move';
+  } else if (hit && hit.type === 'first-anchor') {
+    c.defaultCursor = 'pointer';
+  } else {
+    c.defaultCursor = 'crosshair';
+  }
+
+  _penRedrawOverlay();
 }
 
 function _penMouseDown(opt) {
-  if (opt.e && opt.e.detail >= 2) return; // ignore double-click here (handled by dblclick)
-  if (opt.button === 3 || (opt.e && opt.e.button === 2)) return; // ignore right-click
-  const c = _penCanvas;
+  if (opt.button === 3 || (opt.e && opt.e.button === 2)) return;
+  if (opt.e && opt.e.detail >= 2) return;
+  const c = _pen.canvas;
   if (!c) return;
+
   const ptr = c.getPointer(opt.e);
-  _penPoints.push({ x: ptr.x, y: ptr.y });
+  const alt = !!(opt.e && opt.e.altKey);
+  const shift = !!(opt.e && opt.e.shiftKey);
+  const ctrl = !!(opt.e && (opt.e.ctrlKey || opt.e.metaKey));
+  const hit = _penHitTest(ptr, c);
 
-  // Draw a small dot to mark the point
-  const dot = new fabric.Circle({
-    left: ptr.x,
-    top: ptr.y,
-    radius: 3,
-    fill: state.doodleColor,
-    originX: 'center',
-    originY: 'center',
-    selectable: false,
-    evented: false,
-    data: { _penDot: true }
-  });
-  c.add(dot);
-  c.requestRenderAll();
-}
+  _pen.downScreen = { x: opt.e ? opt.e.clientX : 0, y: opt.e ? opt.e.clientY : 0 };
+  _pen.moved = false;
 
-function _penFinish() {
-  exitPenTool(true);
-  if (state.doodleMode) {
-    // Restart in pen mode
-    startPenTool();
-    openDrawer(doodleDrawerHTML());
+  if (hit && hit.type === 'first-anchor' && _pen.nodes.length >= 2) {
+    _pen.dragMode = 'close-drag';
+    _pen.dragIdx = 0;
+    _pen.activeIdx = 0;
+    _pen.closeHover = true;
+    _penRedrawOverlay();
+    return;
   }
+
+  if (hit && (hit.type === 'in' || hit.type === 'out')) {
+    _pen.dragMode = hit.type === 'in' ? 'move-in' : 'move-out';
+    _pen.dragIdx = hit.idx;
+    _pen.activeIdx = hit.idx;
+    _penRedrawOverlay();
+    return;
+  }
+
+  if (hit && (hit.type === 'last-anchor' || hit.type === 'anchor')) {
+    const n = _pen.nodes[hit.idx];
+    _pen.dragIdx = hit.idx;
+    _pen.activeIdx = hit.idx;
+    _pen.beforeSnap = { x: n.x, y: n.y };
+    if (alt) {
+      _pen.dragMode = 'convert-node';
+    } else if (ctrl || hit.type === 'anchor') {
+      _pen.dragMode = 'move-node';
+    } else {
+      _pen.dragMode = 'retract-or-drag-last';
+    }
+    _penRedrawOverlay();
+    return;
+  }
+
+  // Place new anchor point on canvas
+  let pos = ptr;
+  if (shift && _pen.nodes.length > 0) {
+    pos = _penSnap45(_pen.nodes[_pen.nodes.length - 1], ptr);
+  }
+  _pen.nodes.push({
+    x: pos.x,
+    y: pos.y,
+    inX: pos.x,
+    inY: pos.y,
+    outX: pos.x,
+    outY: pos.y,
+    broken: false
+  });
+  _pen.dragMode = 'new-node';
+  _pen.dragIdx = _pen.nodes.length - 1;
+  _pen.activeIdx = _pen.dragIdx;
+  _pen.closeHover = false;
+  _penSyncUI();
+  _penRedrawOverlay();
 }
 
-function _commitPenPath(c) {
-  if (_penPoints.length < 2) return;
+function _penMouseUp() {
+  const c = _pen.canvas;
+  if (!c || !_pen.dragMode) return;
 
-  // Remove all dot markers
-  const dots = c.getObjects().filter(o => o.data && o.data._penDot);
-  dots.forEach(d => c.remove(d));
+  const mode = _pen.dragMode;
+  const idx = _pen.dragIdx;
+  const moved = _pen.moved;
 
-  // Build SVG path string
-  const pts = _penPoints;
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 1; i < pts.length; i++) {
-    // Simple smooth curve using mid-points (Chaikin-like)
-    if (i < pts.length - 1) {
-      const mx = (pts[i].x + pts[i + 1].x) / 2;
-      const my = (pts[i].y + pts[i + 1].y) / 2;
-      d += ` Q ${pts[i].x} ${pts[i].y} ${mx} ${my}`;
-    } else {
-      d += ` L ${pts[i].x} ${pts[i].y}`;
+  _pen.dragMode = null;
+  _pen.beforeSnap = null;
+
+  if (mode === 'close-drag') {
+    _commitPenPath(c, true);
+    _pen.nodes = [];
+    _pen.activeIdx = -1;
+    _pen.closeHover = false;
+    _pen.hoverTarget = null;
+    _penClearOverlay(c);
+    _penSyncUI();
+    return;
+  }
+
+  const n = _pen.nodes[idx];
+  if (n && !moved) {
+    if (mode === 'retract-or-drag-last') {
+      // Illustrator cusp click on last anchor: retract outgoing handle so next segment starts straight
+      n.outX = n.x;
+      n.outY = n.y;
+      n.broken = true;
+    } else if (mode === 'convert-node') {
+      // Alt+click converts smooth anchor into sharp corner
+      n.inX = n.x;
+      n.inY = n.y;
+      n.outX = n.x;
+      n.outY = n.y;
+      n.broken = false;
     }
   }
 
+  _penSyncUI();
+  _penRedrawOverlay();
+}
+
+function _penUndoLastPoint() {
+  const c = _pen.canvas || activeCanvas();
+  if (!_pen.nodes.length) return false;
+  _pen.nodes.pop();
+  _pen.activeIdx = _pen.nodes.length - 1;
+  _pen.closeHover = false;
+  _pen.hoverTarget = null;
+  _penSyncUI();
+  if (c) _penRedrawOverlay();
+  return true;
+}
+
+function _penFinish(opt, forceClose) {
+  const c = _pen.canvas || activeCanvas();
+  if (!c) return;
+  const close = Boolean(forceClose);
+  if (_pen.nodes.length < (close ? 3 : 2)) {
+    if (close) toast('place at least 3 points to close a shape');
+    else toast('place at least 2 points');
+    return;
+  }
+  _commitPenPath(c, close);
+  _pen.nodes = [];
+  _pen.activeIdx = -1;
+  _pen.closeHover = false;
+  _pen.hoverTarget = null;
+  _penClearOverlay(c);
+  _penSyncUI();
+}
+
+function _commitPenPath(c, closed) {
+  const nodes = _pen.nodes;
+  if (!c || nodes.length < 2) return;
+
+  const fmt = n => Math.round(n * 100) / 100;
+  let d = `M ${fmt(nodes[0].x)} ${fmt(nodes[0].y)}`;
+  for (let i = 1; i < nodes.length; i++) {
+    const prev = nodes[i - 1];
+    const curr = nodes[i];
+    if (_penHasHandle(prev, 'out') || _penHasHandle(curr, 'in')) {
+      d += ` C ${fmt(prev.outX)} ${fmt(prev.outY)} ${fmt(curr.inX)} ${fmt(curr.inY)} ${fmt(curr.x)} ${fmt(curr.y)}`;
+    } else {
+      d += ` L ${fmt(curr.x)} ${fmt(curr.y)}`;
+    }
+  }
+  if (closed) {
+    const last = nodes[nodes.length - 1];
+    const first = nodes[0];
+    if (_penHasHandle(last, 'out') || _penHasHandle(first, 'in')) {
+      d += ` C ${fmt(last.outX)} ${fmt(last.outY)} ${fmt(first.inX)} ${fmt(first.inY)} ${fmt(first.x)} ${fmt(first.y)} Z`;
+    } else {
+      d += ' Z';
+    }
+  }
+
+  const fillVal = (state.penFill && state.penFill !== 'transparent') ? state.penFill : 'transparent';
+  const swRaw = Math.max(0, Number(state.doodleSize) || 0);
+  const strokeW = (fillVal === 'transparent' && swRaw === 0) ? 1 : swRaw;
+
   const path = new fabric.Path(d, {
-    fill: 'transparent',
-    stroke: state.doodleColor,
-    strokeWidth: Math.max(1, state.doodleSize),
+    fill: fillVal,
+    stroke: strokeW > 0 ? (state.doodleColor || '#000000') : 'transparent',
+    strokeWidth: strokeW,
     strokeLineCap: 'round',
     strokeLineJoin: 'round',
+    strokeUniform: true,
     selectable: true,
-    evented: true
+    evented: true,
+    _isPenShape: true
   });
 
+  path.setCoords();
   c.add(path);
-  c.setActiveObject(path);
   c.requestRenderAll();
   markChange();
-  toast('path added — select to edit');
+  if (window.ZineLayers && typeof window.ZineLayers.render === 'function') {
+    window.ZineLayers.render();
+  }
+  toast(closed ? 'closed vector shape added' : 'vector path added');
 }
 
 (function bindDoodle() {
@@ -4746,39 +5280,28 @@ function _commitPenPath(c) {
   d.addEventListener('input', e => {
     const el = e.target;
     if (el && el.dataset && el.dataset.prop === 'doodleSize') {
-      state.doodleSize = clamp(parseFloat(el.value) || 4, 1, 40);
+      const minSize = state.doodleBrush === 'pen' ? 0 : 1;
+      state.doodleSize = clamp(parseFloat(el.value) || 0, minSize, 40);
       const badge = d.querySelector('#val-doodleSize');
-      if (badge) badge.textContent = state.doodleSize + 'px';
+      if (badge) badge.textContent = state.doodleSize + ' px';
       const c = activeCanvas();
-      if (c && c.freeDrawingBrush) c.freeDrawingBrush.width = state.doodleSize;
+      if (c && c.freeDrawingBrush) c.freeDrawingBrush.width = Math.max(1, state.doodleSize);
+      _penRedrawOverlay();
     }
     if (el && el.dataset && el.dataset.prop === 'doodleColor') {
       state.doodleColor = el.value;
       const c = activeCanvas();
       if (c && c.freeDrawingBrush) c.freeDrawingBrush.color = state.doodleColor;
+      _penRedrawOverlay();
     }
   });
   d.addEventListener('click', e => {
-    const sw = e.target.closest('.swatch-btn[data-prop="doodleColor"], .canva-swatch[data-prop="doodleColor"]');
-    if (sw && sw.dataset.color) {
-      state.doodleColor = sw.dataset.color;
-      const c = activeCanvas();
-      if (c && c.freeDrawingBrush) c.freeDrawingBrush.color = state.doodleColor;
-      const container = sw.closest('.canva-color-section, .tp-color-card') || sw.parentElement;
-      if (container) {
-        container.querySelectorAll('.canva-swatch, .swatch-btn').forEach(b => b.classList.remove('active'));
-        sw.classList.add('active');
-        const pill = container.querySelector('.tp-color-swatch-pill');
-        if (pill) pill.style.background = sw.dataset.color;
-      }
-      return;
-    }
-
     // Mode toggle buttons
     if (e.target.closest('[data-action="doodle-mode-free"]')) {
       if (state.doodleBrush === 'pen') {
         exitPenTool(false);
         state.doodleBrush = 'free';
+        state.doodleSize = Math.max(1, state.doodleSize);
         const c = activeCanvas();
         if (c) {
           c.isDrawingMode = true;
@@ -4801,22 +5324,38 @@ function _commitPenPath(c) {
       return;
     }
 
+    if (e.target.closest('[data-action="pen-toggle-nofill"]')) {
+      if (state.penFill && state.penFill !== 'transparent') {
+        state.penFill = 'transparent';
+      } else {
+        state.penFill = state.doodleColor || '#000000';
+      }
+      openDrawer(doodleDrawerHTML());
+      _penRedrawOverlay();
+      return;
+    }
+
     // Pen tool controls
     if (e.target.closest('[data-action="pen-undo-point"]')) {
-      if (_penPoints.length > 0) {
-        _penPoints.pop();
-        // Remove last dot
-        const c = _penCanvas || activeCanvas();
-        if (c) {
-          const dots = c.getObjects().filter(o => o.data && o.data._penDot);
-          if (dots.length) c.remove(dots[dots.length - 1]);
-          c.requestRenderAll();
-        }
-      }
+      _penUndoLastPoint();
+      return;
+    }
+    if (e.target.closest('[data-action="pen-clear"]')) {
+      const c = _pen.canvas || activeCanvas();
+      _pen.nodes = [];
+      _pen.activeIdx = -1;
+      _pen.closeHover = false;
+      _pen.hoverTarget = null;
+      _penClearOverlay(c);
+      _penSyncUI();
+      return;
+    }
+    if (e.target.closest('[data-action="pen-close"]')) {
+      _penFinish(null, true);
       return;
     }
     if (e.target.closest('[data-action="pen-finish"]')) {
-      _penFinish();
+      _penFinish(null, false);
       return;
     }
 
@@ -5158,6 +5697,11 @@ window.addEventListener('keydown', e => {
 
   if (mod && (key === 'z' || code === 'KeyZ')) {
     if (typing && !(target.closest && target.closest('.canvas-container'))) return;
+    if (!e.shiftKey && state.doodleMode && state.doodleBrush === 'pen' && _pen.nodes.length > 0) {
+      e.preventDefault();
+      _penUndoLastPoint();
+      return;
+    }
     e.preventDefault();
     if (e.shiftKey) redo(); else undo();
     return;
@@ -5253,8 +5797,24 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (state.doodleMode && state.doodleBrush === 'pen' && _pen.nodes.length > 0) {
+      e.preventDefault();
+      _penUndoLastPoint();
+      return;
+    }
     e.preventDefault();
     deleteSelection();
+    return;
+  }
+  if (e.key === 'Enter' && state.doodleMode && state.doodleBrush === 'pen' && _pen.nodes.length >= 2) {
+    e.preventDefault();
+    _penFinish(null, false);
+    return;
+  }
+  if ((e.key === 'Shift' || e.key === 'Alt') && state.doodleMode && state.doodleBrush === 'pen' && _pen.cursor) {
+    _pen.cursor.shift = e.shiftKey;
+    _pen.cursor.alt = e.altKey;
+    _penRedrawOverlay();
     return;
   }
   if (e.key === 'Escape') {
@@ -5268,8 +5828,30 @@ window.addEventListener('keydown', e => {
         refreshProps();
       }
     }
-    else if (state.doodleMode) toggleDoodle();
+    else if (state.doodleMode) {
+      if (state.doodleBrush === 'pen' && _pen.nodes.length > 0) {
+        const c = _pen.canvas || activeCanvas();
+        _pen.nodes = [];
+        _pen.dragMode = null;
+        _pen.activeIdx = -1;
+        _pen.closeHover = false;
+        _pen.hoverTarget = null;
+        _penClearOverlay(c);
+        _penSyncUI();
+        toast('path cancelled');
+      } else {
+        toggleDoodle();
+      }
+    }
     else hideProps();
+  }
+});
+
+window.addEventListener('keyup', e => {
+  if ((e.key === 'Shift' || e.key === 'Alt') && state.doodleMode && state.doodleBrush === 'pen' && _pen.cursor) {
+    _pen.cursor.shift = e.shiftKey;
+    _pen.cursor.alt = e.altKey;
+    _penRedrawOverlay();
   }
 });
 
