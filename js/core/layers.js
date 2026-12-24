@@ -454,6 +454,9 @@
       <div class="cm-item cm-obj-action cm-image-only" data-action="replace-photo">
         <span class="cm-label">replace photo</span>
       </div>
+      <div class="cm-item cm-obj-action cm-image-only" data-action="remove-bg">
+        <span class="cm-label">remove background</span>
+      </div>
       <div class="cm-item cm-obj-action" data-action="delete">
         <span class="cm-label">delete</span>
         <span class="cm-key">Del</span>
@@ -625,6 +628,15 @@
           const objs = c.getActiveObjects();
           const imgObj = objs.find(o => o.type === 'image');
           if (imgObj && window.replacePhoto) window.replacePhoto(imgObj);
+        }
+        break;
+      }
+      case 'remove-bg': {
+        const c = getActiveCanvas();
+        if (c) {
+          const objs = c.getActiveObjects();
+          const imgObj = objs.find(o => o.type === 'image');
+          if (imgObj && app.removePhotoBg) app.removePhotoBg(imgObj);
         }
         break;
       }

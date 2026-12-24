@@ -471,10 +471,24 @@
     const adj = getObjectAdjustments(obj);
     const hasActive = (adj.threshold?.enabled || adj.posterize?.enabled || adj.gradientMap?.enabled || adj.halftone?.enabled || adj.xerox?.enabled);
 
-    const renderInkSwatches = (adjKey, activeHex) => ZINE_INK_SWATCHES.map(hex => {
-      const isAct = (activeHex || '').toLowerCase() === hex.toLowerCase();
-      return `<button type="button" class="tp-adj-ink-dot ${isAct ? 'active' : ''}" data-action="set-adj-ink" data-adj="${adjKey}" data-hex="${hex}" style="background:${hex};" title="${hex}"></button>`;
-    }).join('');
+    const renderInkSwatches = (adjKey, activeHex) => {
+      const docCols = (window.ZineApp && window.ZineApp.getDocumentColors)
+        ? window.ZineApp.getDocumentColors(5, { onlyDesign: true })
+        : [];
+      const merged = [];
+      const seen = new Set();
+      docCols.concat(ZINE_INK_SWATCHES).forEach(hex => {
+        const low = String(hex || '').toLowerCase();
+        if (low && !seen.has(low)) {
+          seen.add(low);
+          merged.push(low);
+        }
+      });
+      return merged.slice(0, 7).map(hex => {
+        const isAct = (activeHex || '').toLowerCase() === hex;
+        return `<button type="button" class="tp-adj-ink-dot ${isAct ? 'active' : ''}" data-action="set-adj-ink" data-adj="${adjKey}" data-hex="${hex}" style="background:${hex};" title="${hex}"></button>`;
+      }).join('');
+    };
 
     // Render Gradient Presets HTML
     const presetsHTML = GRADIENT_PRESETS.map(p => {

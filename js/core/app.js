@@ -28,13 +28,30 @@ function toast(msg) {
 const fq = name => '"' + String(name || 'Inter').replace(/["']/g, '') + '"';
 const cleanFont = name => String(name || 'Inter').replace(/["']/g, '');
 
-function toHex(v) {
-  if (typeof v !== 'string') return '#ffffff';
-  if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
-  if (/^#[0-9a-f]{3}$/i.test(v)) {
-    return ('#' + v.slice(1).split('').map(c => c + c).join('')).toLowerCase();
+function normalizeColorHex(v) {
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  if (!s || s === 'transparent' || s === 'none') return null;
+  if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(s)) {
+    return ('#' + s.slice(1).split('').map(c => c + c).join('')).toLowerCase();
   }
-  return '#ffffff';
+  if (/^#[0-9a-f]{8}$/i.test(s)) {
+    const a = parseInt(s.slice(7, 9), 16);
+    if (a === 0) return null;
+    return s.slice(0, 7).toLowerCase();
+  }
+  const m = s.match(/^rgba?\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+  if (m) {
+    if (m[4] !== undefined && parseFloat(m[4]) <= 0.01) return null;
+    const to2 = n => Math.max(0, Math.min(255, parseInt(n, 10) || 0)).toString(16).padStart(2, '0');
+    return ('#' + to2(m[1]) + to2(m[2]) + to2(m[3])).toLowerCase();
+  }
+  return null;
+}
+
+function toHex(v) {
+  return normalizeColorHex(v) || '#ffffff';
 }
 
 function isDark(hex) {
@@ -217,6 +234,208 @@ function activeCanvas() { const p = activePage(); return p ? p.canvas : null; }
 function palette() {
   const extra = (state.theme && state.theme.palette) ? state.theme.palette : [];
   return Array.from(new Set(BASE_PALETTE.concat(extra)));
+}
+
+const DEFAULT_DESIGN_PALETTE = [
+  '#211DF0', '#FE6A00', '#E1EF45', '#D51330', '#F5D153', '#92CC5C', '#36198E',
+  '#F1F1F1', '#1F1F1F', '#526c84', '#1b4fd8', '#fbcfe8', '#ffffff', '#000000'
+];
+
+function extractImageColors(imgObj) {
+  if (!imgObj || imgObj.type !== 'image') return [];
+  const el = imgObj._element || (typeof imgObj.getElement === 'function' ? imgObj.getElement() : null);
+  if (!el) return [];
+  const w = el.naturalWidth || el.videoWidth || el.width || 0;
+  const h = el.naturalHeight || el.videoHeight || el.height || 0;
+  if (!w || !h) return [];
+
+  const cacheKey = (el.src ? el.src.slice(0, 120) : 'el') + '|' + w + 'x' + h;
+  if (imgObj._cachedPhotoColorsKey === cacheKey && Array.isArray(imgObj._cachedPhotoColors)) {
+    return imgObj._cachedPhotoColors;
+  }
+
+  try {
+    const size = 24;
+    const cv = document.createElement('canvas');
+    cv.width = size;
+    cv.height = size;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(el, 0, 0, size, size);
+    const data = ctx.getImageData(0, 0, size, size).data;
+
+    const buckets = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 96) continue;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      // Quantize to 24-step buckets so subtle compression artifacts merge together
+      const kr = Math.round(r / 24) * 24;
+      const kg = Math.round(g / 24) * 24;
+      const kb = Math.round(b / 24) * 24;
+      const key = `${kr},${kg},${kb}`;
+      let entry = buckets.get(key);
+      if (!entry) {
+        entry = { r: 0, g: 0, b: 0, count: 0 };
+        buckets.set(key, entry);
+      }
+      entry.r += r;
+      entry.g += g;
+      entry.b += b;
+      entry.count++;
+    }
+
+    const candidates = Array.from(buckets.values()).map(e => {
+      const r = Math.round(e.r / e.count);
+      const g = Math.round(e.g / e.count);
+      const b = Math.round(e.b / e.count);
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const sat = max === 0 ? 0 : (max - min) / max;
+      const score = e.count * (1 + sat * 1.65);
+      const to2 = n => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+      return { r, g, b, score, hex: ('#' + to2(r) + to2(g) + to2(b)).toLowerCase() };
+    }).sort((a, b) => b.score - a.score);
+
+    const picked = [];
+    for (let i = 0; i < candidates.length && picked.length < 4; i++) {
+      const cand = candidates[i];
+      const tooClose = picked.some(p => {
+        const d = Math.hypot(p.r - cand.r, p.g - cand.g, p.b - cand.b);
+        return d < 46;
+      });
+      if (!tooClose) picked.push(cand);
+    }
+
+    const result = picked.map(p => p.hex);
+    imgObj._cachedPhotoColorsKey = cacheKey;
+    imgObj._cachedPhotoColors = result;
+    return result;
+  } catch (_) {
+    return [];
+  }
+}
+
+function collectObjectColors(o, pushColor) {
+  if (!o) return;
+  if (o.name && (o.name.startsWith('frame-') || o.name.startsWith('label-') || o.name.startsWith('badge-') || o.name.startsWith('guide-'))) return;
+  if (o._isTextureOverlay) return;
+
+  const addVal = val => {
+    if (!val) return;
+    if (typeof val === 'string') {
+      const hx = normalizeColorHex(val);
+      if (hx) pushColor(hx);
+    } else if (typeof val === 'object' && Array.isArray(val.colorStops)) {
+      val.colorStops.forEach(cs => {
+        const hx = normalizeColorHex(cs && cs.color);
+        if (hx) pushColor(hx);
+      });
+    }
+  };
+
+  if (o.type === 'group' && typeof o.getObjects === 'function') {
+    o.getObjects().forEach(child => collectObjectColors(child, pushColor));
+    return;
+  }
+
+  addVal(o.fill);
+  if (o.stroke && (Number(o.strokeWidth) > 0 || o.type === 'path' || o.type === 'line')) {
+    addVal(o.stroke);
+  }
+  addVal(o.backgroundColor);
+
+  if (o.adjustments) {
+    ['threshold', 'gradientMap', 'halftone', 'xerox'].forEach(k => {
+      const eff = o.adjustments[k];
+      if (eff && eff.enabled) {
+        addVal(eff.color);
+        addVal(eff.color1);
+        addVal(eff.color2);
+        if (!eff.transparentBg) addVal(eff.bgColor);
+      }
+    });
+  }
+
+  if (o.type === 'image') {
+    extractImageColors(o).forEach(hx => pushColor(hx));
+  }
+}
+
+function getDocumentColorInfo() {
+  const seen = new Set();
+  const designColors = [];
+  const pushDesign = hx => {
+    if (!hx) return;
+    const norm = hx.toLowerCase();
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      designColors.push(norm);
+    }
+  };
+
+  const curPage = activePage();
+  const pagesOrdered = [];
+  if (curPage) pagesOrdered.push(curPage);
+  (state.pages || []).forEach(p => {
+    if (p && p !== curPage) pagesOrdered.push(p);
+  });
+
+  // 1. Collect colors from active/recent objects first (so newly placed blue shapes/photos jump straight to front)
+  pagesOrdered.forEach(p => {
+    const c = p && p.canvas;
+    if (!c) return;
+    const objs = c.getObjects ? c.getObjects().slice().reverse() : [];
+    objs.forEach(o => collectObjectColors(o, pushDesign));
+  });
+
+  // 2. Collect non-default frame/page background colors (e.g. colored pages)
+  let hasWhiteBg = false;
+  if (state.format === 'zine8') {
+    const fid = state.activeFrameId || 'cover';
+    const order = [fid].concat(ZINE8_FRAMES.map(f => f.id).filter(id => id !== fid));
+    order.forEach(id => {
+      const hx = normalizeColorHex(state.frameBackgrounds[id]);
+      if (!hx) return;
+      if (hx === '#ffffff') hasWhiteBg = true;
+      else pushDesign(hx);
+    });
+  } else {
+    pagesOrdered.forEach(p => {
+      const hx = normalizeColorHex(p && p.canvas && p.canvas.backgroundColor);
+      if (!hx) return;
+      if (hx === '#ffffff') hasWhiteBg = true;
+      else pushDesign(hx);
+    });
+  }
+  if (hasWhiteBg) pushDesign('#ffffff');
+
+  return { designColors };
+}
+
+function getDocumentColors(limit = 14, options) {
+  const opts = options || {};
+  const { designColors } = getDocumentColorInfo();
+  if (opts.onlyDesign) {
+    return typeof limit === 'number' ? designColors.slice(0, limit) : designColors.slice();
+  }
+
+  const out = designColors.slice();
+  const seen = new Set(out);
+  const fallbacks = (state.theme && Array.isArray(state.theme.palette) ? state.theme.palette : [])
+    .concat(['#8ce832', '#2d4f43', '#ffffff', '#374151', '#000000'])
+    .concat(DEFAULT_DESIGN_PALETTE);
+
+  for (let i = 0; i < fallbacks.length; i++) {
+    const hx = normalizeColorHex(fallbacks[i]);
+    if (hx && !seen.has(hx)) {
+      seen.add(hx);
+      out.push(hx);
+    }
+    if (typeof limit === 'number' && out.length >= limit) break;
+  }
+
+  return typeof limit === 'number' ? out.slice(0, limit) : out;
 }
 
 /* ============================================================
@@ -2086,15 +2305,22 @@ function canvaColorSectionHTML(prop, currentVal, labelText) {
     }
   }
 
-  const topColors = ['#8ce832', '#2d4f43', '#ffffff', '#374151', '#000000'];
-  let quickColors = [...topColors];
-  if (curHex && !quickColors.map(c => c.toLowerCase()).includes(curHex)) {
-    quickColors.splice(1, 0, curHex);
-  }
+  const { designColors } = getDocumentColorInfo();
+  const merged = getDocumentColors(14);
+  let quickColors = [];
+  if (curHex && /^#[0-9a-f]{6}$/.test(curHex)) quickColors.push(curHex);
+  merged.forEach(col => {
+    if (quickColors.length < 5 && !quickColors.includes(col)) quickColors.push(col);
+  });
 
   const renderQuickSwatches = quickColors.slice(0, 5).map(col => {
     const isAct = col.toLowerCase() === curHex;
     return `<button type="button" class="canva-swatch ${isAct ? 'active' : ''}" data-prop="${prop}" data-color="${col}" style="background:${col};" title="${col}" aria-label="${col}"></button>`;
+  }).join('');
+
+  const extraDesignSwatches = designColors.slice(0, 14).map(col => {
+    const isAct = col.toLowerCase() === curHex;
+    return `<button type="button" class="canva-swatch ${isAct ? 'active' : ''}" data-prop="${prop}" data-color="${col}" style="background:${col};" title="In design: ${col}" aria-label="${col}"></button>`;
   }).join('');
 
   return `
@@ -2121,6 +2347,15 @@ function canvaColorSectionHTML(prop, currentVal, labelText) {
 
         ${renderQuickSwatches}
       </div>
+
+      ${designColors.length ? `
+        <div class="canva-doc-inline">
+          <span class="canva-doc-inline-lbl">In this design</span>
+          <div class="canva-doc-inline-row">
+            ${extraDesignSwatches}
+          </div>
+        </div>
+      ` : ''}
     </div>
   `;
 }
@@ -2132,15 +2367,22 @@ function canvaStrokeSectionHTML(strokeVal, strokeW) {
     else if (strokeVal.colorStops) curHex = toHex(strokeVal.colorStops[0]?.color || '#000000').toLowerCase();
   }
 
-  const topColors = ['#8ce832', '#2d4f43', '#ffffff', '#374151', '#000000'];
-  let quickColors = [...topColors];
-  if (curHex && !quickColors.map(c => c.toLowerCase()).includes(curHex)) {
-    quickColors.splice(1, 0, curHex);
-  }
+  const { designColors } = getDocumentColorInfo();
+  const merged = getDocumentColors(14);
+  let quickColors = [];
+  if (curHex && /^#[0-9a-f]{6}$/.test(curHex)) quickColors.push(curHex);
+  merged.forEach(col => {
+    if (quickColors.length < 5 && !quickColors.includes(col)) quickColors.push(col);
+  });
 
   const renderQuickSwatches = quickColors.slice(0, 5).map(col => {
     const isAct = col.toLowerCase() === curHex;
     return `<button type="button" class="canva-swatch ${isAct ? 'active' : ''}" data-prop="stroke" data-color="${col}" style="background:${col};" title="${col}" aria-label="${col}"></button>`;
+  }).join('');
+
+  const extraDesignSwatches = designColors.slice(0, 14).map(col => {
+    const isAct = col.toLowerCase() === curHex;
+    return `<button type="button" class="canva-swatch ${isAct ? 'active' : ''}" data-prop="stroke" data-color="${col}" style="background:${col};" title="In design: ${col}" aria-label="${col}"></button>`;
   }).join('');
 
   return `
@@ -2164,6 +2406,14 @@ function canvaStrokeSectionHTML(strokeVal, strokeW) {
         </button>
         ${renderQuickSwatches}
       </div>
+      ${designColors.length ? `
+        <div class="canva-doc-inline">
+          <span class="canva-doc-inline-lbl">In this design</span>
+          <div class="canva-doc-inline-row">
+            ${extraDesignSwatches}
+          </div>
+        </div>
+      ` : ''}
       <div class="tp-slider-track-wrap" style="margin-top: 6px;">
         <span class="tp-icon-a-sm" style="font-size:10px">0</span>
         <input type="range" min="0" max="32" step="1" value="${strokeW}" data-prop="strokeWidth" class="tp-modern-range" aria-label="stroke width">
@@ -2453,12 +2703,21 @@ function showImageProps(o) {
     </div>
 
     <div class="tp-card-box">
-      <button type="button" class="tp-btn-modern primary" data-action="replace-photo" style="width:100%;height:34px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
-        </svg>
-        Replace Photo
-      </button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button type="button" class="tp-btn-modern primary" data-action="replace-photo" style="width:100%;height:34px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:5px">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+          Replace
+        </button>
+        <button type="button" class="tp-btn-modern" data-action="remove-bg" style="width:100%;height:34px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:5px">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.6 3.6L17 8.2l-3.4 1.6L12 13.4l-1.6-3.6L7 8.2l3.4-1.6L12 3z"/>
+            <path d="M4 20h16"/>
+          </svg>
+          Remove BG
+        </button>
+      </div>
     </div>
 
     <div class="tp-card-box tp-control-card">
@@ -2884,9 +3143,11 @@ function applyProp(prop, val) {
     if (sw) {
       applyProp(sw.dataset.prop, sw.dataset.color);
       const container = sw.closest('.canva-color-section, .canva-color-drawer, .tp-color-card') || sw.parentElement;
+      const chosen = (sw.dataset.color || '').toLowerCase();
       if (container) {
-        container.querySelectorAll('.canva-swatch, .swatch-btn').forEach(b => b.classList.remove('active'));
-        sw.classList.add('active');
+        container.querySelectorAll('.canva-swatch, .swatch-btn').forEach(b => {
+          b.classList.toggle('active', (b.dataset.color || '').toLowerCase() === chosen);
+        });
         const pill = container.querySelector('.tp-color-swatch-pill');
         if (pill) pill.style.background = sw.dataset.color;
       }
@@ -2963,6 +3224,14 @@ function applyProp(prop, val) {
         const sel = c.getActiveObjects();
         const imgObj = sel.find(o => o.type === 'image');
         if (imgObj) replacePhoto(imgObj);
+        return;
+      }
+      case 'remove-bg': {
+        const sel = c.getActiveObjects();
+        const imgObj = sel.find(o => o.type === 'image');
+        if (imgObj && window.ZineBgRemover?.openForObject) {
+          window.ZineBgRemover.openForObject(imgObj);
+        }
         return;
       }
       case 'apply-crop':
@@ -3193,20 +3462,13 @@ function openBackgroundDrawer() {
     : ((typeof c.backgroundColor === 'string' ? c.backgroundColor : '#ffffff') || '#ffffff');
   const curHex = toHex(currentBg).toLowerCase();
 
-  // Top quick colors (as shown in user photo 1: lime, dark green, white, dark grey, black)
-  const topColors = ['#8ce832', '#2d4f43', '#ffffff', '#374151', '#000000'];
-  let quickRowColors = [...topColors];
-  if (!quickRowColors.map(col => col.toLowerCase()).includes(curHex)) {
-    quickRowColors.splice(1, 0, curHex);
-  }
-
-  // 14 colors in 7x2 grid matching Image 1 exactly:
-  // Row 1: Slate denim, Cobalt blue, Deep indigo, Vibrant purple, Soft pink, Coral red, Cream vanilla
-  // Row 2: Electric neon lime, Bright chartreuse, Olive green, Forest green, Pure white, Off-white, Deep black
-  const designPalette = [
-    '#526c84', '#1b4fd8', '#432874', '#7726b0', '#fbcfe8', '#df4747', '#faecd2',
-    '#c6f81a', '#9ee21c', '#65a547', '#227845', '#ffffff', '#f4f4f6', '#131210'
-  ];
+  const { designColors } = getDocumentColorInfo();
+  const designPalette = getDocumentColors(14);
+  let quickRowColors = [];
+  if (curHex && /^#[0-9a-f]{6}$/.test(curHex)) quickRowColors.push(curHex);
+  designPalette.forEach(col => {
+    if (quickRowColors.length < 5 && !quickRowColors.includes(col)) quickRowColors.push(col);
+  });
 
   const renderTopSwatches = quickRowColors.slice(0, 5).map(col => {
     const isAct = col.toLowerCase() === curHex;
@@ -3215,7 +3477,8 @@ function openBackgroundDrawer() {
 
   const renderDesignSwatches = designPalette.map(col => {
     const isAct = col.toLowerCase() === curHex;
-    return `<button type="button" class="canva-swatch ${isAct ? 'active' : ''}" data-prop="bgColor" data-color="${col}" style="background:${col};" title="${col}" aria-label="color ${col}"></button>`;
+    const isInDesign = designColors.includes(col);
+    return `<button type="button" class="canva-swatch ${isAct ? 'active' : ''}" data-prop="bgColor" data-color="${col}" style="background:${col};" title="${isInDesign ? 'In design: ' : ''}${col}" aria-label="color ${col}"></button>`;
   }).join('');
 
   const activeFrameObj = ZINE8_FRAMES.find(f => f.id === (state.activeFrameId || 'cover')) || { label: 'COVER' };
@@ -6151,8 +6414,11 @@ window.ZineApp = {
   toggleGroupSelection: toggleGroupSelection,
   getState: () => state,
   palette: () => palette(),
+  getDocumentColors: getDocumentColors,
+  getDocumentColorInfo: getDocumentColorInfo,
   TEXT_PROPS: TEXT_PROPS,
   replacePhoto: replacePhoto,
+  removePhotoBg: imgObj => window.ZineBgRemover?.openForObject?.(imgObj),
   refreshProps: refreshProps
 };
 

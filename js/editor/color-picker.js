@@ -204,6 +204,11 @@
           <span class="fcp-pct-symbol">%</span>
         </div>
       </div>
+
+      <div class="fcp-doc-colors-wrap" id="fcp-doc-colors-wrap" style="display:none">
+        <div class="fcp-doc-colors-title">In this design</div>
+        <div class="fcp-doc-colors-row" id="fcp-doc-colors-row"></div>
+      </div>
     `;
 
     document.body.appendChild(el);
@@ -316,6 +321,27 @@
     renderGradientBar();
   }
 
+  function refreshDocSwatchesUI() {
+    const wrap = document.getElementById('fcp-doc-colors-wrap');
+    const row = document.getElementById('fcp-doc-colors-row');
+    if (!wrap || !row) return;
+    const docColors = (window.ZineApp && window.ZineApp.getDocumentColors)
+      ? window.ZineApp.getDocumentColors(14, { onlyDesign: true })
+      : [];
+    if (!docColors.length) {
+      wrap.style.display = 'none';
+      row.innerHTML = '';
+      return;
+    }
+    const rgb = hsvToRgb(currentH, currentS, currentV);
+    const activeHex = ('#' + rgbToHex(rgb.r, rgb.g, rgb.b)).toLowerCase();
+    wrap.style.display = '';
+    row.innerHTML = docColors.map(col => {
+      const act = col.toLowerCase() === activeHex ? ' active' : '';
+      return `<button type="button" class="fcp-doc-swatch${act}" data-color="${col}" style="background:${col};" title="${col}" aria-label="${col}"></button>`;
+    }).join('');
+  }
+
   // ═══════════════════════════════════════════════════════════
   //  DRAGGER
   // ═══════════════════════════════════════════════════════════
@@ -370,6 +396,15 @@
 
       const dot = e.target.closest('.fcp-stop-dot');
       if (dot) { loadStop(+dot.dataset.idx); return; }
+
+      const docSw = e.target.closest('.fcp-doc-swatch');
+      if (docSw && docSw.dataset.color) {
+        const p = parseColor(docSw.dataset.color);
+        currentH = p.h; currentS = p.s; currentV = p.v; currentA = 1;
+        updateVisuals(true);
+        refreshDocSwatchesUI();
+        return;
+      }
 
       if (e.target.closest('#fcp-grad-add')) {
         const sorted = [...gradStops].sort((a,b) => a.offset - b.offset);
@@ -548,13 +583,15 @@
       if (gradSection) gradSection.style.display = currentMode === 'solid' ? 'none' : 'block';
 
       picker.classList.remove('hidden');
+      refreshDocSwatchesUI();
       updateVisuals(false);
       if (currentMode !== 'solid') renderGradientBar();
 
       // Position picker near anchor
       if (anchorElement) {
         const r = anchorElement.getBoundingClientRect();
-        const pw = 240, ph = currentMode === 'solid' ? 310 : 395;
+        const actualH = picker.offsetHeight || (currentMode === 'solid' ? 340 : 420);
+        const pw = 240, ph = actualH;
         let top  = r.top - ph - 10;
         if (top < 10) top = (r.bottom + ph + 10 <= window.innerHeight) ? r.bottom + 10 : Math.max(10, window.innerHeight - ph - 10);
         let left = r.left;

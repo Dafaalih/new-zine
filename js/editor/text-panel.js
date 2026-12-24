@@ -749,7 +749,9 @@
   }
 
   function populateSwatches() {
-    const pal = ['#8ce832', '#2d4f43', '#ffffff', '#374151', '#000000'];
+    const pal = (window.ZineApp && window.ZineApp.getDocumentColors)
+      ? window.ZineApp.getDocumentColors(12)
+      : ['#8ce832', '#2d4f43', '#ffffff', '#374151', '#000000'];
     const cWrap = document.getElementById('tp-color-swatches');
     const sWrap = document.getElementById('tp-stroke-swatches');
     const bWrap = document.getElementById('tp-bg-swatches');
@@ -809,6 +811,8 @@
 
     if (emptyNote) emptyNote.classList.add('hidden');
     if (body) body.classList.remove('tp-disabled');
+
+    populateSwatches();
 
     const fxMount = document.getElementById('tp-effects-mount-point');
     if (fxMount && window.ZineEffects) {
