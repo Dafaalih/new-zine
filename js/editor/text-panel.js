@@ -51,6 +51,161 @@
   const cleanFont = name => String(name || 'Inter').replace(/["']/g, '');
   const fq = name => '"' + cleanFont(name) + '"';
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const escHtml = s => String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+  let deviceFonts = [];
+  let uploadedFonts = [];
+  let deviceFontsLoaded = false;
+  let deviceFontsLoading = false;
+  let fontFilterText = '';
+  const hasLocalFontAPI = typeof window.queryLocalFonts === 'function';
+
+  function hasFontName(name) {
+    const low = cleanFont(name).toLowerCase();
+    return FONT_LIST.some(f => f.toLowerCase() === low) ||
+      uploadedFonts.some(f => f.toLowerCase() === low) ||
+      deviceFonts.some(f => f.toLowerCase() === low);
+  }
+
+  function updateDeviceFontStatusUI(errText) {
+    const btn = document.getElementById('tp-btn-device-fonts');
+    const lbl = document.getElementById('tp-device-font-label');
+    if (!btn || !lbl) return;
+
+    if (deviceFontsLoading) {
+      btn.disabled = true;
+      lbl.textContent = 'Scanning device fonts...';
+      return;
+    }
+
+    btn.disabled = false;
+    if (errText) {
+      lbl.textContent = errText;
+      return;
+    }
+    if (!hasLocalFontAPI) {
+      btn.style.display = 'none';
+      return;
+    }
+    btn.style.display = '';
+    if (deviceFontsLoaded) {
+      lbl.textContent = `Device Fonts (${deviceFonts.length})`;
+      btn.classList.add('active');
+      btn.title = 'Refresh device fonts list';
+    } else {
+      lbl.textContent = 'Load Device Fonts';
+      btn.classList.remove('active');
+      btn.title = 'Import fonts installed on your computer/device';
+    }
+  }
+
+  async function loadDeviceFonts(options) {
+    const opts = options || {};
+    if (!hasLocalFontAPI || deviceFontsLoading) return false;
+    deviceFontsLoading = true;
+    updateDeviceFontStatusUI();
+
+    try {
+      const list = await window.queryLocalFonts();
+      const builtinLow = new Set(FONT_LIST.map(f => f.toLowerCase()));
+      const seen = new Set();
+      const found = [];
+
+      for (let i = 0; i < list.length; i++) {
+        const fam = list[i] && list[i].family ? String(list[i].family).trim() : '';
+        if (!fam || fam.startsWith('.')) continue; // skip hidden macOS system internal fonts
+        const low = fam.toLowerCase();
+        if (builtinLow.has(low) || seen.has(low)) continue;
+        seen.add(low);
+        found.push(fam);
+      }
+
+      found.sort((a, b) => a.localeCompare(b));
+      deviceFonts = found;
+      deviceFontsLoaded = true;
+      deviceFontsLoading = false;
+
+      const curObj = getSelectedTextObjects()[0] || null;
+      populateFontOptions(curObj ? cleanFont(curObj.fontFamily || 'Inter') : null);
+      if (curObj) {
+        const ffSel = document.getElementById('tp-font-family');
+        if (ffSel) ffSel.value = cleanFont(curObj.fontFamily || 'Inter');
+      }
+      updateDeviceFontStatusUI();
+
+      if (!opts.silent && window.ZineApp?.toast) {
+        window.ZineApp.toast(found.length ? `loaded ${found.length} device fonts` : 'no extra device fonts found');
+      }
+      return true;
+    } catch (err) {
+      deviceFontsLoading = false;
+      const denied = err && err.name === 'NotAllowedError';
+      updateDeviceFontStatusUI(denied ? 'Permission denied' : 'Load Device Fonts');
+      if (!opts.silent && window.ZineApp?.toast) {
+        window.ZineApp.toast(denied ? 'allow Local Fonts permission in browser bar' : 'could not read device fonts');
+      }
+      return false;
+    }
+  }
+
+  async function tryAutoLoadDeviceFonts() {
+    if (!hasLocalFontAPI || deviceFontsLoaded || deviceFontsLoading) return;
+    if (!navigator.permissions || typeof navigator.permissions.query !== 'function') return;
+    try {
+      const perm = await navigator.permissions.query({ name: 'local-fonts' });
+      if (perm && perm.state === 'granted') {
+        await loadDeviceFonts({ silent: true });
+      }
+    } catch (_) { /* ignore browsers without local-fonts permission query */ }
+  }
+
+  async function handleUploadedFontFiles(fileList) {
+    if (!fileList || !fileList.length || typeof FontFace !== 'function') return;
+    let lastAdded = null;
+    let addedCount = 0;
+
+    for (let i = 0; i < fileList.length; i++) {
+      const file = fileList[i];
+      if (!file) continue;
+      const baseName = String(file.name || 'Custom Font')
+        .replace(/\.(ttf|otf|woff2?|eot)$/i, '')
+        .replace(/[_-]+/g, ' ')
+        .trim() || 'Custom Font';
+
+      try {
+        const buf = await file.arrayBuffer();
+        const face = new FontFace(baseName, buf);
+        const loadedFace = await face.load();
+        document.fonts.add(loadedFace);
+        if (!hasFontName(baseName)) {
+          uploadedFonts.push(baseName);
+          uploadedFonts.sort((a, b) => a.localeCompare(b));
+        }
+        lastAdded = baseName;
+        addedCount++;
+      } catch (err) {
+        /* skip invalid font file */
+      }
+    }
+
+    if (lastAdded) {
+      populateFontOptions(lastAdded);
+      const objs = getSelectedTextObjects();
+      if (objs.length) {
+        await applyTextSetting(o => { o.fontFamily = fq(lastAdded); });
+      }
+      if (window.ZineApp?.toast) {
+        window.ZineApp.toast(addedCount > 1 ? `loaded ${addedCount} font files` : `font "${lastAdded}" ready`);
+      }
+    } else if (window.ZineApp?.toast) {
+      window.ZineApp.toast('could not load font file');
+    }
+  }
 
   /* ============================================================
      HELPERS & CANVAS ACCESS
@@ -385,11 +540,27 @@
         </div>
 
         <!-- Font Row -->
-        <div class="tp-card-box tp-row-card">
-          <span class="tp-card-label">Font</span>
-          <div class="tp-font-dropdown-wrap">
-            <select id="tp-font-family" class="tp-font-select" aria-label="font family"></select>
-            <svg class="tp-chevron-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        <div class="tp-card-box tp-font-card">
+          <div class="tp-row-card" style="padding:0 !important;border:0 !important;">
+            <span class="tp-card-label">Font</span>
+            <div class="tp-font-dropdown-wrap">
+              <select id="tp-font-family" class="tp-font-select" aria-label="font family"></select>
+              <svg class="tp-chevron-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+          <div class="tp-device-font-bar">
+            <input type="search" id="tp-font-search" class="tp-font-search" placeholder="Filter fonts..." aria-label="filter fonts">
+            <div class="tp-device-font-actions">
+              <button type="button" class="tp-mini-font-btn" id="tp-btn-device-fonts" title="Import fonts installed on your computer/device">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <span id="tp-device-font-label">Load Device Fonts</span>
+              </button>
+              <button type="button" class="tp-mini-font-btn" id="tp-btn-upload-font" title="Load .ttf, .otf, .woff font file from device">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Font File</span>
+              </button>
+              <input type="file" id="tp-font-file-input" accept=".ttf,.otf,.woff,.woff2" multiple class="hidden">
+            </div>
           </div>
         </div>
 
@@ -420,6 +591,34 @@
             <span class="tp-icon-a-sm">A</span>
             <input type="range" min="8" max="240" step="1" value="24" id="tp-font-size" class="tp-modern-range" aria-label="font size">
             <span class="tp-icon-a-lg">A</span>
+          </div>
+        </div>
+
+        <!-- Spacing Stepper Section (Line Height & Letter Spacing & Opacity) -->
+        <div class="tp-card-box tp-spacing-card">
+          <span class="tp-card-tag" style="margin-bottom:10px;display:block">Spacing</span>
+          <div class="tp-stepper-row">
+            <span class="tp-stepper-label">Line Height</span>
+            <div class="tp-stepper-ctrl">
+              <span class="tp-stepper-val" id="val-tp-line-height">1.0</span>
+              <button type="button" class="tp-stepper-btn" id="tp-lh-minus" title="decrease line height">−</button>
+              <button type="button" class="tp-stepper-btn" id="tp-lh-plus" title="increase line height">+</button>
+            </div>
+          </div>
+          <div class="tp-stepper-row" style="margin-top:10px">
+            <span class="tp-stepper-label">Letter Spacing</span>
+            <div class="tp-stepper-ctrl">
+              <span class="tp-stepper-val" id="val-tp-char-spacing">0</span>
+              <button type="button" class="tp-stepper-btn" id="tp-cs-minus" title="decrease letter spacing">−</button>
+              <button type="button" class="tp-stepper-btn" id="tp-cs-plus" title="increase letter spacing">+</button>
+            </div>
+          </div>
+          <div class="tp-stepper-row" style="margin-top:10px">
+            <span class="tp-stepper-label">Opacity</span>
+            <div class="tp-stepper-ctrl" style="width:120px">
+              <input type="range" min="0" max="1" step="0.05" value="1" id="tp-opacity" class="tp-modern-range" style="width:75px">
+              <span class="tp-stepper-val" id="val-tp-opacity" style="min-width:34px">100%</span>
+            </div>
           </div>
         </div>
 
@@ -494,34 +693,6 @@
           </div>
         </div>
 
-        <!-- Spacing Stepper Section (Line Height & Letter Spacing & Opacity) -->
-        <div class="tp-card-box tp-spacing-card">
-          <span class="tp-card-tag" style="margin-bottom:10px;display:block">Spacing</span>
-          <div class="tp-stepper-row">
-            <span class="tp-stepper-label">Line Height</span>
-            <div class="tp-stepper-ctrl">
-              <span class="tp-stepper-val" id="val-tp-line-height">1.0</span>
-              <button type="button" class="tp-stepper-btn" id="tp-lh-minus" title="decrease line height">−</button>
-              <button type="button" class="tp-stepper-btn" id="tp-lh-plus" title="increase line height">+</button>
-            </div>
-          </div>
-          <div class="tp-stepper-row" style="margin-top:10px">
-            <span class="tp-stepper-label">Letter Spacing</span>
-            <div class="tp-stepper-ctrl">
-              <span class="tp-stepper-val" id="val-tp-char-spacing">0</span>
-              <button type="button" class="tp-stepper-btn" id="tp-cs-minus" title="decrease letter spacing">−</button>
-              <button type="button" class="tp-stepper-btn" id="tp-cs-plus" title="increase letter spacing">+</button>
-            </div>
-          </div>
-          <div class="tp-stepper-row" style="margin-top:10px">
-            <span class="tp-stepper-label">Opacity</span>
-            <div class="tp-stepper-ctrl" style="width:120px">
-              <input type="range" min="0" max="1" step="0.05" value="1" id="tp-opacity" class="tp-modern-range" style="width:75px">
-              <span class="tp-stepper-val" id="val-tp-opacity" style="min-width:34px">100%</span>
-            </div>
-          </div>
-        </div>
-
         <!-- Mount point for Figma-Style Effects -->
         <div id="tp-effects-mount-point"></div>
       </div>
@@ -533,16 +704,46 @@
     populateFontOptions();
     populateSwatches();
     bindPanelEvents(panel);
+    updateDeviceFontStatusUI();
+    tryAutoLoadDeviceFonts();
     return panel;
   }
 
-  function populateFontOptions() {
+  function populateFontOptions(activeFontName) {
     const sel = document.getElementById('tp-font-family');
     if (sel) {
-      sel.innerHTML = FONT_LIST.map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('');
+      const q = fontFilterText.trim().toLowerCase();
+      const match = f => !q || f.toLowerCase().includes(q);
+      const makeOpts = arr => arr.filter(match).map(f => {
+        const safe = escHtml(f);
+        return `<option value="${safe}" style="font-family:'${safe}'">${safe}</option>`;
+      }).join('');
+
+      let html = '';
+      if (activeFontName && !hasFontName(activeFontName)) {
+        const safeCur = escHtml(activeFontName);
+        html += `<option value="${safeCur}" style="font-family:'${safeCur}'">${safeCur}</option>`;
+      }
+
+      const builtinOpts = makeOpts(FONT_LIST);
+      if (builtinOpts) html += `<optgroup label="Zine Fonts">${builtinOpts}</optgroup>`;
+
+      const uploadedOpts = makeOpts(uploadedFonts);
+      if (uploadedOpts) html += `<optgroup label="Uploaded Fonts (${uploadedFonts.length})">${uploadedOpts}</optgroup>`;
+
+      const deviceOpts = makeOpts(deviceFonts);
+      if (deviceOpts) html += `<optgroup label="Device Fonts (${deviceFonts.length})">${deviceOpts}</optgroup>`;
+
+      if (!html) {
+        html = '<option value="" disabled>No matching fonts</option>';
+      }
+      sel.innerHTML = html;
+      if (activeFontName) {
+        sel.value = activeFontName;
+      }
     }
     const wSel = document.getElementById('tp-font-weight');
-    if (wSel) {
+    if (wSel && !wSel.options.length) {
       wSel.innerHTML = WEIGHT_LIST.map(w => `<option value="${w.value}">${w.label}</option>`).join('');
     }
   }
@@ -633,11 +834,8 @@
     const ffSel = document.getElementById('tp-font-family');
     if (ffSel) {
       const cf = cleanFont(obj.fontFamily || 'Inter');
-      if (!FONT_LIST.includes(cf)) {
-        const opt = document.createElement('option');
-        opt.value = cf;
-        opt.textContent = cf;
-        ffSel.prepend(opt);
+      if (!Array.from(ffSel.options).some(o => o.value === cf)) {
+        populateFontOptions(cf);
       }
       ffSel.value = cf;
     }
@@ -843,11 +1041,39 @@
       btnClose.addEventListener('click', () => TextPanel.close());
     }
 
-    // Font Family dropdown
+    // Font Family dropdown + search + device fonts loader
     const ffSel = panel.querySelector('#tp-font-family');
     if (ffSel) {
       ffSel.addEventListener('change', () => {
+        if (!ffSel.value) return;
         applyTextSetting(o => { o.fontFamily = fq(ffSel.value); });
+      });
+    }
+
+    const fontSearch = panel.querySelector('#tp-font-search');
+    if (fontSearch) {
+      fontSearch.addEventListener('input', () => {
+        fontFilterText = fontSearch.value || '';
+        const curObj = getSelectedTextObjects()[0] || null;
+        populateFontOptions(curObj ? cleanFont(curObj.fontFamily || 'Inter') : null);
+      });
+    }
+
+    const btnDeviceFonts = panel.querySelector('#tp-btn-device-fonts');
+    if (btnDeviceFonts) {
+      btnDeviceFonts.addEventListener('click', () => loadDeviceFonts({ silent: false }));
+    }
+
+    const btnUploadFont = panel.querySelector('#tp-btn-upload-font');
+    const fontFileInput = panel.querySelector('#tp-font-file-input');
+    if (btnUploadFont && fontFileInput) {
+      btnUploadFont.addEventListener('click', () => fontFileInput.click());
+      fontFileInput.addEventListener('change', e => {
+        const files = e.target.files;
+        if (files && files.length) {
+          handleUploadedFontFiles(files);
+        }
+        e.target.value = '';
       });
     }
 

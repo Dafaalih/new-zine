@@ -260,3 +260,81 @@
   background: transparent !important;
   border-top-color: var(--ui-line) !important;
 }
+
+/* Device Fonts & Font Search inside Text Panel */
+#screen-editor .tp-font-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#screen-editor .tp-device-font-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#screen-editor .tp-font-search {
+  width: 100%;
+  min-height: 30px !important;
+  height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  box-sizing: border-box;
+  background: var(--fx-fill) !important;
+  border: 1px solid var(--fx-line) !important;
+  border-radius: 7px !important;
+  color: var(--ui-text) !important;
+  outline: none;
+}
+
+#screen-editor .tp-font-search:focus {
+  border-color: var(--ui-accent) !important;
+}
+
+#screen-editor .tp-device-font-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#screen-editor .tp-mini-font-btn {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-fill);
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#screen-editor .tp-mini-font-btn:hover:not(:disabled) {
+  background: var(--ui-hover);
+  color: var(--ui-text);
+}
+
+#screen-editor .tp-mini-font-btn.active {
+  background: var(--ui-raised);
+  color: var(--ui-text);
+  border-color: var(--ui-accent);
+}
+
+#screen-editor .tp-mini-font-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+#screen-editor .tp-font-select optgroup {
+  background: var(--ui-panel);
+  color: var(--ui-muted);
+  font-style: normal;
+  font-weight: 700;
+}
