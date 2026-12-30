@@ -425,6 +425,10 @@
   function openModal() {
     injectStyles();
     createModal();
+    const isLight = window.ZineTheme
+      ? window.ZineTheme.isLight()
+      : Boolean(document.getElementById('screen-editor')?.classList.contains('editor-light-mode'));
+    modalEl.classList.toggle('editor-light-mode', isLight);
     renderProjectsList();
     modalEl.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -762,6 +766,123 @@
         border-color: #ff453a !important;
         background: rgba(255, 69, 58, 0.2) !important;
         color: #ff453a !important;
+      }
+
+      /* Light mode (follows Landing Page / Zine Editor theme) */
+      .projects-modal-overlay.editor-light-mode {
+        background: rgba(24, 24, 27, 0.28);
+      }
+      .projects-modal-overlay.editor-light-mode .projects-dialog {
+        background: #fbfbfc;
+        border-color: #d8d8dd;
+        color: #18181b;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.16);
+      }
+      .projects-modal-overlay.editor-light-mode .pm-header {
+        background: #fbfbfc;
+        border-bottom-color: #e4e4e7;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-header h2 {
+        color: #18181b;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-badge {
+        background: rgba(24, 24, 27, 0.06);
+        color: #52525b;
+        border-color: #d8d8dd;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-btn-new {
+        background: #18181b;
+        color: #ffffff;
+        border-color: #18181b;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-btn-new:hover {
+        background: #27272a;
+        border-color: #27272a;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-close {
+        background: rgba(24, 24, 27, 0.05);
+        border-color: #d8d8dd;
+        color: #18181b;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-close:hover {
+        background: #18181b;
+        border-color: #18181b;
+        color: #ffffff;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-body {
+        background: #f2f2f5;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-body::-webkit-scrollbar-track {
+        background: #f2f2f5;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-body::-webkit-scrollbar-thumb {
+        background: rgba(24, 24, 27, 0.22);
+      }
+      .projects-modal-overlay.editor-light-mode .pm-empty,
+      .projects-modal-overlay.editor-light-mode .pm-loading {
+        color: #71717a;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-card {
+        background: #ffffff;
+        border-color: #d8d8dd;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-card:hover {
+        border-color: #a1a1aa;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      }
+      .projects-modal-overlay.editor-light-mode .pm-card-thumb {
+        border-bottom-color: #e4e4e7;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-card-info,
+      .projects-modal-overlay.editor-light-mode .pm-card-actions {
+        background: #ffffff;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-card-actions {
+        border-top-color: #ececef;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-card-title {
+        color: #18181b;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-card-title:hover {
+        border-color: #d4d4d8;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-card-title:focus {
+        border-color: #18181b;
+        background: #f4f4f6;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-tag {
+        background: rgba(24, 24, 27, 0.06);
+        color: #52525b;
+        border-color: #e4e4e7;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-date {
+        color: #71717a;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-btn-open {
+        background: #18181b !important;
+        color: #ffffff !important;
+        border-color: #18181b !important;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-btn-open:hover {
+        background: #27272a !important;
+        border-color: #27272a !important;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-btn-dup,
+      .projects-modal-overlay.editor-light-mode .pm-btn-dl,
+      .projects-modal-overlay.editor-light-mode .pm-btn-del {
+        border-color: #d8d8dd !important;
+        background: #f4f4f6 !important;
+        color: #27272a !important;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-btn-dup:hover,
+      .projects-modal-overlay.editor-light-mode .pm-btn-dl:hover {
+        background: #e4e4e7 !important;
+        border-color: #a1a1aa !important;
+      }
+      .projects-modal-overlay.editor-light-mode .pm-btn-del:hover {
+        border-color: #dc2626 !important;
+        background: rgba(220, 38, 38, 0.1) !important;
+        color: #dc2626 !important;
       }
     `;
   }

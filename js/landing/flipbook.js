@@ -985,6 +985,11 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
       return;
     }
 
+    const isLight = window.ZineTheme
+      ? window.ZineTheme.isLight()
+      : Boolean(document.getElementById('screen-editor')?.classList.contains('editor-light-mode'));
+    modalEl.classList.toggle('editor-light-mode', isLight);
+
     modalEl.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
 
@@ -1634,6 +1639,104 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
         .fb-pages-indicator {
           display: none;
         }
+      }
+
+      /* ============================================================
+         LIGHT MODE (follows Landing Page / Zine Editor theme)
+         ============================================================ */
+      .flipbook-overlay.editor-light-mode {
+        background: radial-gradient(circle at 50% 45%, #f5f5f7 0%, #e4e4e9 100%);
+      }
+      .flipbook-overlay.editor-light-mode .fb-ambient-glow {
+        background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.55) 0%, transparent 65%);
+      }
+      .flipbook-overlay.editor-light-mode .fb-badge {
+        background: rgba(24, 24, 27, 0.06);
+        color: #18181b;
+        border-color: rgba(24, 24, 27, 0.14);
+      }
+      .flipbook-overlay.editor-light-mode .fb-zine-title {
+        color: #18181b;
+      }
+      .flipbook-overlay.editor-light-mode .fb-pages-indicator {
+        color: #52525b;
+        background: rgba(24, 24, 27, 0.05);
+        border-color: rgba(24, 24, 27, 0.12);
+      }
+      .flipbook-overlay.editor-light-mode .fb-tool-btn {
+        background: rgba(255, 255, 255, 0.82);
+        border-color: #d4d4d8;
+        color: #18181b;
+      }
+      .flipbook-overlay.editor-light-mode .fb-tool-btn:hover {
+        background: #ffffff;
+        border-color: #a1a1aa;
+      }
+      .flipbook-overlay.editor-light-mode .fb-tool-btn.primary,
+      .flipbook-overlay.editor-light-mode .fb-tool-btn.active {
+        background: #18181b;
+        border-color: #18181b;
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      }
+      .flipbook-overlay.editor-light-mode .fb-tool-btn.primary:hover,
+      .flipbook-overlay.editor-light-mode .fb-tool-btn.active:hover {
+        background: #27272a;
+        border-color: #27272a;
+      }
+      .flipbook-overlay.editor-light-mode .fb-close-btn {
+        background: rgba(255, 255, 255, 0.82);
+        border-color: #d4d4d8;
+        color: #18181b;
+      }
+      .flipbook-overlay.editor-light-mode .fb-close-btn:hover {
+        background: #18181b;
+        border-color: #18181b;
+        color: #ffffff;
+      }
+      .flipbook-overlay.editor-light-mode .fb-nav-arrow {
+        background: rgba(255, 255, 255, 0.86);
+        border-color: #d4d4d8;
+        color: #18181b;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      }
+      .flipbook-overlay.editor-light-mode .fb-nav-arrow:hover:not(:disabled) {
+        background: #18181b;
+        color: #ffffff;
+        border-color: #18181b;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+      }
+      .flipbook-overlay.editor-light-mode .fb-spread-pills {
+        background: rgba(255, 255, 255, 0.78);
+        border-color: #d4d4d8;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      }
+      .flipbook-overlay.editor-light-mode .fb-pill {
+        color: #52525b;
+      }
+      .flipbook-overlay.editor-light-mode .fb-pill:hover {
+        color: #18181b;
+        background: rgba(24, 24, 27, 0.07);
+      }
+      .flipbook-overlay.editor-light-mode .fb-pill.active {
+        background: #18181b;
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      }
+      .flipbook-overlay.editor-light-mode .fb-footer-hint {
+        color: #62626a;
+      }
+      .flipbook-overlay.editor-light-mode .fb-photo-menu {
+        background: rgba(251, 251, 252, 0.98);
+        border-color: #d4d4d8;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.14);
+      }
+      .flipbook-overlay.editor-light-mode .fb-book-ground-shadow {
+        background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0.08) 50%, transparent 75%);
+      }
+      .flipbook-overlay.editor-light-mode .fb-wing-clip.is-empty {
+        background: rgba(24, 24, 27, 0.03);
+        border-color: rgba(24, 24, 27, 0.12);
       }
     `;
 

@@ -161,6 +161,12 @@
       const bgRemEl = document.getElementById('bg-remove-modal');
       if (bgRemEl) bgRemEl.classList.toggle('editor-light-mode', light);
 
+      const flipbookEl = document.getElementById('flipbookOverlay');
+      if (flipbookEl) flipbookEl.classList.toggle('editor-light-mode', light);
+
+      const projectsEl = document.querySelector('.projects-modal-overlay');
+      if (projectsEl) projectsEl.classList.toggle('editor-light-mode', light);
+
       const lDark = document.querySelector('#landing-dot-dark');
       const lLight = document.querySelector('#landing-dot-light');
       if (lDark) lDark.setAttribute('aria-pressed', String(dark));
