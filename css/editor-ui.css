@@ -363,6 +363,41 @@
   color: #18181b !important;
 }
 
+#screen-editor #project-title.project-title-editable {
+  display: inline-block;
+  min-width: 48px;
+  max-width: 240px;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: text;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+#screen-editor #project-title.project-title-editable:hover {
+  background: var(--ui-hover);
+  border-color: var(--ui-line);
+}
+
+#screen-editor #project-title.project-title-editable:focus {
+  background: var(--ui-raised);
+  border-color: var(--ui-accent);
+  overflow: visible;
+  text-overflow: clip;
+  max-width: 320px;
+}
+
+@media (max-width: 768px) {
+  #screen-editor #project-title.project-title-editable {
+    max-width: 140px;
+  }
+}
+
 #screen-editor.editor-light-mode #page-count-label {
   color: #62626a !important;
   border-color: var(--ui-line) !important;

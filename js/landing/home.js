@@ -164,6 +164,9 @@
       const flipbookEl = document.getElementById('flipbookOverlay');
       if (flipbookEl) flipbookEl.classList.toggle('editor-light-mode', light);
 
+      const foldviewEl = document.getElementById('foldviewOverlay');
+      if (foldviewEl) foldviewEl.classList.toggle('editor-light-mode', light);
+
       const projectsEl = document.querySelector('.projects-modal-overlay');
       if (projectsEl) projectsEl.classList.toggle('editor-light-mode', light);
 

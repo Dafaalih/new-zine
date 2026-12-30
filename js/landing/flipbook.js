@@ -46,23 +46,6 @@
   /* ============================================================
      PROCEDURAL REALISTIC PAPER FLIP SOUND (Web Audio API)
      ============================================================ */
-  // desir kertas yang naik lalu turun, tanpa bunyi saat mendarat
-  function paperSwish(ctx) {
-    const sr = ctx.sampleRate, dur = 0.95, buf = ctx.createBuffer(1, Math.floor(sr * dur), sr), d = buf.getChannelData(0);
-    let low = 0, grain = 1;
-    for (let i = 0; i < d.length; i++) {
-      const t = i / sr, w = Math.random() * 2 - 1;
-      if (i % 220 === 0) grain = 0.55 + Math.random() * 0.75;              // gemerisik serat
-      low += 0.12 * (w - low);
-      const swish = t < 0.75 ? Math.pow(Math.sin(Math.PI * t / 0.75), 1.6) : 0;
-      d[i] = (w - low) * swish * (0.8 + grain * 0.2) * 0.045;
-    }
-    const src = ctx.createBufferSource(); src.buffer = buf;
-    src.playbackRate.value = 0.94 + Math.random() * 0.12;                  // tiap halaman sedikit beda
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
-    src.connect(lp); lp.connect(ctx.destination); src.start();
-  }
-
   function playPaperSound() {
     if (!soundEnabled) return;
     try {
@@ -72,7 +55,38 @@
       const ctx = window.__zineAudioCtx;
       if (ctx.state === 'suspended') ctx.resume();
 
-      paperSwish(ctx);
+      const dur = 0.22;
+      const bufferSize = Math.floor(ctx.sampleRate * dur);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        const pink = b0 + b1 + b2 + white * 0.5362;
+        const env = Math.sin((i / bufferSize) * Math.PI);
+        data[i] = pink * env * 0.25;
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2200, ctx.currentTime);
+      filter.Q.setValueAtTime(1.2, ctx.currentTime);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.24, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start();
     } catch (e) { /* audio muted or unsupported */ }
   }
 
@@ -302,7 +316,7 @@
   /* ============================================================
      BUKU (CANVAS): lembaran melengkung, bisa digeser
      ============================================================ */
-  const CURL = 1.3, SPEED = 26, STRIPS = 48;
+  const CURL = 1.15, SPEED = 62, STRIPS = 64;
   let cv, g, src = [], pages = [], W, H, PW, PH, dpr, RATIO = 1.414;
   let flat = false;
   let pos = 0, vel = 0, target = 0, drag = null, last = 0, raf = 0;
@@ -330,7 +344,6 @@ function resize(){
   dpr = Math.min(devicePixelRatio || 1, 2);
   W = cv.clientWidth; H = cv.clientHeight;
   if(!W || !H || !src.length) return;
-  cv.style.background = 'transparent'; cv.style.borderRadius = '0';
   cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
   PW = Math.max(40, Math.floor(Math.min((W - (W > 700 ? 160 : 56))/2, (H-16)/1.2/RATIO)));
   PH = Math.round(PW*RATIO);
@@ -339,64 +352,6 @@ function resize(){
 
 function page(img, x, y, w, h){
   if(img) g.drawImage(img, x, y, w, h);
-}
-
-/* Lembaran dibalik digambar sebagai satu jaring WebGL: tanpa celah, urutan depth per piksel */
-let leafGL = null;
-function initLeafGL(){
-  const c = document.createElement('canvas');
-  const gl = c.getContext('webgl', {antialias:true, premultipliedAlpha:true});
-  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
-  const pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec4 p;attribute vec3 a;varying vec3 v;void main(){v=a;gl_Position=p;}'));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 v;uniform sampler2D f,b;void main(){float s=sin(v.z);s*=s;vec3 c=gl_FrontFacing?mix(texture2D(b,vec2(1.0-v.x,v.y)).rgb,vec3(1.0),s*.18):texture2D(f,v.xy).rgb*(1.0-s*.2);gl_FragColor=vec4(c,1.0);}'));
-  gl.linkProgram(pr); gl.useProgram(pr);
-  gl.uniform1i(gl.getUniformLocation(pr,'f'), 0); gl.uniform1i(gl.getUniformLocation(pr,'b'), 1);
-  gl.enable(gl.DEPTH_TEST);
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  [['p',4,0],['a',3,16]].forEach(([n,size,off]) => { const l = gl.getAttribLocation(pr,n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,size,gl.FLOAT,false,28,off); });
-  return {c, gl, tex: new WeakMap()};
-}
-function drawLeaf(top, bot, D, ph, cx, front, back){
-  const {c, gl, tex} = leafGL || (leafGL = initLeafGL());
-  const cw = Math.round(W*dpr), ch = Math.round(H*dpr);
-  if(c.width !== cw || c.height !== ch){ c.width = cw; c.height = ch; }
-  gl.viewport(0,0,cw,ch); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  [front, back].forEach((img, unit) => {
-    gl.activeTexture(gl.TEXTURE0+unit);
-    let t = img && tex.get(img);
-    if(!t){
-      t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img || new ImageData(new Uint8ClampedArray([255,255,255,255]),1,1));
-      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      if(img) tex.set(img, t);
-    }
-    gl.bindTexture(gl.TEXTURE_2D, t);
-  });
-  const ROWS = 16, data = [];
-  const vert = (i, j) => {
-    const r = j/ROWS, A = top[i], B = bot[i];
-    const x = A.x+(B.x-A.x)*r, z = A.z+(B.z-A.z)*r, w = (D-z)/D;
-    const sx = cx + x/w, sy = H/2 + (r-.5)*ph/w;
-    data.push((sx/W*2-1)*w, (1-sy/H*2)*w, -z/(PW*3)*w, w, i/STRIPS, r, A.a+(B.a-A.a)*r);
-  };
-  for(let j=0;j<ROWS;j++) for(let i=0;i<STRIPS;i++){
-    vert(i,j); vert(i+1,j); vert(i,j+1); vert(i+1,j); vert(i+1,j+1); vert(i,j+1);
-  }
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW);
-  gl.drawArrays(gl.TRIANGLES, 0, data.length/7);
-  g.drawImage(c, 0, 0, W, H);
-}
-
-/* Satu bayangan untuk seluruh siluet (halaman diam + lembaran), jadi tidak melompat saat mendarat */
-function bookShadow(){
-  if(flat) return;
-  g.save(); g.setTransform(1,0,0,1,0,0);
-  g.globalCompositeOperation = 'destination-over';
-  g.shadowColor = 'rgba(0,0,0,.26)'; g.shadowBlur = 56*dpr; g.shadowOffsetY = 24*dpr;
-  g.drawImage(g.canvas, 0, 0);
-  g.restore();
 }
 
 function draw(){
@@ -409,6 +364,17 @@ function draw(){
   const cx = snap(W/2 + shift), y = snap((H-ph)/2);
   const L = pages[2*k-1], R = t > 0 ? pages[2*k+2] : pages[2*k];
 
+  if(!flat && (L || R)){
+    const bx = L ? cx - pw : cx;
+    const bw = (L && R) ? pw * 2 : pw;
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.45)';
+    g.shadowBlur = 40;
+    g.shadowOffsetY = 18;
+    g.fillStyle = '#ffffff';
+    g.fillRect(bx + 1, y + 1, Math.max(1, bw - 2), Math.max(1, ph - 2));
+    g.restore();
+  }
   const seamFix = (L && R) ? (1 / dpr) : 0;
   page(L, cx - pw, y, pw + seamFix, ph);
   page(R, cx, y, pw, ph);
@@ -416,33 +382,30 @@ function draw(){
     g.fillStyle = 'rgba(0,0,0,.09)';
     g.fillRect(cx - 0.5 / dpr, y, 1 / dpr, ph);
   }
-  if(t <= 0) return bookShadow();
+  if(t <= 0) return;
 
-  // lembaran yang sedang dibalik: lentur, sudut atas terangkat lebih dulu
-  const bend = Math.sin(t*Math.PI), D = pw*(is3DAngled ? 5 : 9), ds = pw/STRIPS;
-
-  // bayangan lembaran yang jatuh ke halaman di bawahnya
-  const edge = cx + Math.cos(t*Math.PI)*pw*.9, sw = pw*.45*bend;
-  if(sw > 1){
-    const gr = g.createLinearGradient(edge-sw, 0, edge+sw, 0);
-    gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(.5,`rgba(0,0,0,${.22*bend})`); gr.addColorStop(1,'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.globalCompositeOperation = 'source-atop'; g.fillRect(Math.max(cx-pw, edge-sw), y, Math.min(sw*2, cx+pw-Math.max(cx-pw, edge-sw)), ph);
-    g.globalCompositeOperation = 'source-over';
+  // lembaran yang sedang dibalik
+  const theta = t*Math.PI, ds = pw/STRIPS, D = pw*(is3DAngled ? 7 : 40), list = [];
+  let x = 0, z = 0;
+  for(let i=0;i<STRIPS;i++){
+    const a = theta - CURL*Math.sin(theta)*((i+.5)/STRIPS)**1.3;
+    const x1 = x + Math.cos(a)*ds, z1 = z + Math.sin(a)*ds;
+    const p0 = D/(D-z), p1 = D/(D-z1);
+    list.push({i, a, z:(z+z1)/2, p:(p0+p1)/2, l:cx+x*p0, r:cx+x1*p1});
+    x = x1; z = z1;
   }
-
-  // rantai strip untuk tepi atas dan bawah, dengan kelengkungan berbeda
-  const chain = lead => {
-    const th = clamp(t + lead*bend, 0, 1)*Math.PI, pts = [{x:0, z:0, a:th}];
-    let x = 0, z = 0;
-    for(let i=0;i<STRIPS;i++){
-      const a = th - CURL*Math.sin(th)*((i+.5)/STRIPS)**1.6;
-      x += Math.cos(a)*ds; z += Math.sin(a)*ds; pts.push({x, z, a});
-    }
-    return pts;
-  };
-  const top = chain(.09), bot = chain(-.05), mid = H/2;
-  drawLeaf(top, bot, D, ph, cx, pages[2*k], pages[2*k+1]);
-  bookShadow();
+  list.sort((a,b) => a.z-b.z);
+  for(const s of list){
+    const front = s.r >= s.l, img = front ? pages[2*k] : pages[2*k+1];
+    const left = Math.floor(Math.min(s.l,s.r)*dpr)/dpr;
+    const w = Math.max(1/dpr, Math.ceil(Math.max(s.l,s.r)*dpr)/dpr - left);
+    const top = snap(H/2-ph*s.p/2), h = snap(ph*s.p);
+    const u = front ? s.i/STRIPS : 1-(s.i+1)/STRIPS;
+    if(img) g.drawImage(img, u*img.width, 0, img.width/STRIPS, img.height, left, top, w, h);
+    else { g.fillStyle = '#ddd'; g.fillRect(left, top, w, h); }
+    g.fillStyle = `rgba(0,0,0,${Math.sin(s.a)**2*.18})`;
+    g.fillRect(left, top, w, h);
+  }
 }
 
   function go(to) {
@@ -630,23 +593,6 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
     const screen = { g, W, H, PW, PH, dpr, pos: target };
     const n = leaves(), total = (n + 1) * HOLD + n * TURN;
 
-    const isLight = () => window.ZineTheme
-      ? window.ZineTheme.isLight()
-      : Boolean(document.getElementById('screen-editor')?.classList.contains('editor-light-mode'));
-
-    function paintThemedBg(ctx, w, h) {
-      const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 0, w * 0.5, h * 0.45, Math.max(w, h) * 0.65);
-      if (isLight()) {
-        grad.addColorStop(0, '#f5f5f7');
-        grad.addColorStop(1, '#e4e4e9');
-      } else {
-        grad.addColorStop(0, '#14151a');
-        grad.addColorStop(1, '#0a0b0e');
-      }
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-    }
-
     // gambar satu frame video, lalu kembalikan ukuran layar
     function frame(t) {
       const k = Math.min(Math.floor(t / (HOLD + TURN)), n);
@@ -657,7 +603,8 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
       PW = Math.min(820, 870 / RATIO); PH = PW * RATIO;
       draw();
       octx.globalCompositeOperation = 'destination-over';
-      paintThemedBg(octx, 1920, 1080);
+      octx.fillStyle = '#0e0f12';
+      octx.fillRect(0, 0, 1920, 1080);
       octx.globalCompositeOperation = 'source-over';
       ({ g, W, H, PW, PH, dpr } = keep);
     }
@@ -745,25 +692,6 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
   const spreadLabel = k => k === 0 ? 'Cover' : k === leaves() ? 'Back' : 'p. ' + 2 * k + '\u2013' + (2 * k + 1) + (k === 2 ? ' (Centerfold)' : '');
   const spreadFile = k => String(k + 1).padStart(2, '0') + '-' + (k === 0 ? 'cover' : k === leaves() ? 'back' : 'p' + 2 * k + '-' + (2 * k + 1)) + '.jpg';
 
-  function isFlipbookLight() {
-    return window.ZineTheme
-      ? window.ZineTheme.isLight()
-      : Boolean(document.getElementById('screen-editor')?.classList.contains('editor-light-mode'));
-  }
-
-  function fillThemedExportBg(ctx, w, h) {
-    const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 0, w * 0.5, h * 0.45, Math.max(w, h) * 0.65);
-    if (isFlipbookLight()) {
-      grad.addColorStop(0, '#f5f5f7');
-      grad.addColorStop(1, '#e4e4e9');
-    } else {
-      grad.addColorStop(0, '#14151a');
-      grad.addColorStop(1, '#0a0b0e');
-    }
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-  }
-
   // gambar satu tampilan buku (persis seperti di preview) pada resolusi tinggi
   function renderSpread(k) {
     const out = document.createElement('canvas');
@@ -777,8 +705,8 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
     pos = k; vel = 0;
     draw();
     octx.globalCompositeOperation = 'destination-over';
-    fillThemedExportBg(octx, W, H);
-    octx.globalCompositeOperation = 'source-over';
+    octx.fillStyle = '#0e0f12';
+    octx.fillRect(0, 0, W, H);
     ({ g, W, H, PW, PH, dpr, pos, vel } = keep);
     bake();
     draw();
@@ -797,7 +725,7 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
     out.height = Math.max(gridH + pad * 2, Math.round(out.width * 1.25));   // minimal rasio 4:5
     const top = Math.round((out.height - gridH) / 2);                        // ruang kosong atas = bawah
     const octx = out.getContext('2d');
-    fillThemedExportBg(octx, out.width, out.height);
+    octx.fillStyle = '#0b0b0d'; octx.fillRect(0, 0, out.width, out.height);
 
     const tile = document.createElement('canvas');
     tile.width = tw; tile.height = th;
@@ -1056,11 +984,6 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
       if (window.ZineApp?.toast) window.ZineApp.toast('Canvas is not ready yet');
       return;
     }
-
-    const isLight = window.ZineTheme
-      ? window.ZineTheme.isLight()
-      : Boolean(document.getElementById('screen-editor')?.classList.contains('editor-light-mode'));
-    modalEl.classList.toggle('editor-light-mode', isLight);
 
     modalEl.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -1712,104 +1635,6 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
           display: none;
         }
       }
-
-      /* ============================================================
-         LIGHT MODE (follows Landing Page / Zine Editor theme)
-         ============================================================ */
-      .flipbook-overlay.editor-light-mode {
-        background: radial-gradient(circle at 50% 45%, #f5f5f7 0%, #e4e4e9 100%);
-      }
-      .flipbook-overlay.editor-light-mode .fb-ambient-glow {
-        background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.55) 0%, transparent 65%);
-      }
-      .flipbook-overlay.editor-light-mode .fb-badge {
-        background: rgba(24, 24, 27, 0.06);
-        color: #18181b;
-        border-color: rgba(24, 24, 27, 0.14);
-      }
-      .flipbook-overlay.editor-light-mode .fb-zine-title {
-        color: #18181b;
-      }
-      .flipbook-overlay.editor-light-mode .fb-pages-indicator {
-        color: #52525b;
-        background: rgba(24, 24, 27, 0.05);
-        border-color: rgba(24, 24, 27, 0.12);
-      }
-      .flipbook-overlay.editor-light-mode .fb-tool-btn {
-        background: rgba(255, 255, 255, 0.82);
-        border-color: #d4d4d8;
-        color: #18181b;
-      }
-      .flipbook-overlay.editor-light-mode .fb-tool-btn:hover {
-        background: #ffffff;
-        border-color: #a1a1aa;
-      }
-      .flipbook-overlay.editor-light-mode .fb-tool-btn.primary,
-      .flipbook-overlay.editor-light-mode .fb-tool-btn.active {
-        background: #18181b;
-        border-color: #18181b;
-        color: #ffffff;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-      }
-      .flipbook-overlay.editor-light-mode .fb-tool-btn.primary:hover,
-      .flipbook-overlay.editor-light-mode .fb-tool-btn.active:hover {
-        background: #27272a;
-        border-color: #27272a;
-      }
-      .flipbook-overlay.editor-light-mode .fb-close-btn {
-        background: rgba(255, 255, 255, 0.82);
-        border-color: #d4d4d8;
-        color: #18181b;
-      }
-      .flipbook-overlay.editor-light-mode .fb-close-btn:hover {
-        background: #18181b;
-        border-color: #18181b;
-        color: #ffffff;
-      }
-      .flipbook-overlay.editor-light-mode .fb-nav-arrow {
-        background: rgba(255, 255, 255, 0.86);
-        border-color: #d4d4d8;
-        color: #18181b;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-      }
-      .flipbook-overlay.editor-light-mode .fb-nav-arrow:hover:not(:disabled) {
-        background: #18181b;
-        color: #ffffff;
-        border-color: #18181b;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-      }
-      .flipbook-overlay.editor-light-mode .fb-spread-pills {
-        background: rgba(255, 255, 255, 0.78);
-        border-color: #d4d4d8;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-      }
-      .flipbook-overlay.editor-light-mode .fb-pill {
-        color: #52525b;
-      }
-      .flipbook-overlay.editor-light-mode .fb-pill:hover {
-        color: #18181b;
-        background: rgba(24, 24, 27, 0.07);
-      }
-      .flipbook-overlay.editor-light-mode .fb-pill.active {
-        background: #18181b;
-        color: #ffffff;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
-      }
-      .flipbook-overlay.editor-light-mode .fb-footer-hint {
-        color: #62626a;
-      }
-      .flipbook-overlay.editor-light-mode .fb-photo-menu {
-        background: rgba(251, 251, 252, 0.98);
-        border-color: #d4d4d8;
-        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.14);
-      }
-      .flipbook-overlay.editor-light-mode .fb-book-ground-shadow {
-        background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0.08) 50%, transparent 75%);
-      }
-      .flipbook-overlay.editor-light-mode .fb-wing-clip.is-empty {
-        background: rgba(24, 24, 27, 0.03);
-        border-color: rgba(24, 24, 27, 0.12);
-      }
     `;
 
     const style = document.createElement('style');
@@ -1823,6 +1648,7 @@ cv.onpointercancel = () => { drag = null; go(Math.round(pos)); run(); };
      ============================================================ */
   window.ZineFlipbook = {
     open: openFlipbook,
+    getPages: extractPages,
     close: closeFlipbook,
     renderSpread: applyStaticSpread,
     nextSpread: nextSpread,

@@ -4,56 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>new-zine — Free Browser Zine Maker, 3D Flipbook &amp; Photo Editor</title>
-  <meta name="description"
-    content="Create, fold, and print 8-page mini zines right in your browser. Free local-first zine editor with 3D flipbook preview, halftone &amp; xerox effects, photo cutout, and print-ready PDF export. No sign-up required.">
-  <meta name="keywords"
-    content="zine maker, mini zine editor, 8-page zine, 3D flipbook, print-ready PDF, halftone filter, risograph, diy publishing, browser design tool">
-  <meta name="author" content="dafaalih">
-  <meta name="robots" content="index, follow">
-  <meta name="theme-color" content="#f2f2f2">
-  <link rel="canonical" href="https://new-zine.pages.dev/">
-  <link rel="icon" type="image/png" id="dynamic-favicon" href="favicon.png">
-  <link rel="icon" type="image/png" href="favicon.png" media="(prefers-color-scheme: light)">
-  <link rel="icon" type="image/png" href="favicon-dark.png" media="(prefers-color-scheme: dark)">
-  <link rel="apple-touch-icon" href="favicon.png">
-
-  <!-- Open Graph / Social Sharing -->
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="new-zine">
-  <meta property="og:title" content="new-zine — Free Browser Zine Maker, 3D Flipbook &amp; Photo Editor">
-  <meta property="og:description"
-    content="Fold, cut, and print 8-page mini zines in your browser. Includes halftone/xerox effects, photo stencil cutout, 3D flipbook preview, and A4 PDF export. No sign-up.">
-  <meta property="og:url" content="https://new-zine.pages.dev/">
-  <meta property="og:image" content="https://new-zine.pages.dev/assets/landing/thumb-whats-zine.jpg">
-  <meta property="og:image:alt" content="new-zine browser-based 8-page mini zine maker preview">
-
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="new-zine — Free Browser Zine Maker, 3D Flipbook &amp; Photo Editor">
-  <meta name="twitter:description"
-    content="Fold, cut, and print 8-page mini zines in your browser. Free, local-first, no sign-up required.">
-  <meta name="twitter:image" content="https://new-zine.pages.dev/assets/landing/thumb-whats-zine.jpg">
-
-  <!-- Structured Data (JSON-LD) -->
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "new-zine",
-      "url": "https://new-zine.pages.dev/",
-      "logo": "https://new-zine.pages.dev/favicon.png",
-      "description": "Free browser-based 8-page mini zine maker, 3D flipbook previewer, and photo editor with halftone, xerox, and cutout tools. Local-first with no sign-up required.",
-      "applicationCategory": "DesignApplication",
-      "operatingSystem": "Any",
-      "browserRequirements": "Requires JavaScript and HTML5 Canvas",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      }
-    }
-  </script>
+  <title>new-zine</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -92,7 +43,7 @@
         </div>
       </header>
 
-      <main class="landing-content">
+      <div class="landing-content">
         <!-- ARMORED RAINBOW ARC HERO SHOWCASE (FRAMING THE CENTER CONTENT) -->
         <section class="zine-arc-hero" id="zine-arc-hero" aria-label="zine showcase">
           <div class="zss-stage-viewport" id="zss-stage-viewport" title="Drag or scroll to rotate zines">
@@ -101,6 +52,22 @@
                 <!-- Arched zine cards injected by zine-ring.js -->
               </div>
             </div>
+
+            <!-- Circular Nav Arrows on sides -->
+            <button type="button" class="zss-nav-btn zss-nav-prev" id="zss-nav-prev" aria-label="previous zines"
+              title="previous">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <button type="button" class="zss-nav-btn zss-nav-next" id="zss-nav-next" aria-label="next zines"
+              title="next">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
 
             <!-- Center Hero Content (Framed directly under the Arch) -->
             <div class="zss-center-hero">
@@ -282,10 +249,10 @@
             <!-- Manifesto Card -->
             <div class="about-manifesto-card">
               <div class="about-kicker">the philosophy</div>
-              <h2 class="about-headline">
+              <h3 class="about-headline">
                 built for the <span class="about-hl-em">misfits</span>, thinkers, poets, and punk artists who still
                 believe in physical paper in a digital void.
-              </h2>
+              </h3>
               <p class="about-body">
                 new-zine transforms your browser into an indie print shop. fold a single a4 sheet into an 8-page
                 booklet. add halftones, photocopy grain, risograph textures, and print directly at home or distribute at
@@ -605,7 +572,7 @@
             <p class="photo-zoom-caption" id="photo-zoom-caption">self portrait on film</p>
           </div>
         </div>
-      </main>
+      </div>
     </section>
 
     <!-- ============================================================
@@ -666,6 +633,12 @@
             </svg>
             <span>send to zine</span>
           </button>
+          <div class="photo-theme-toggle" role="group" aria-label="photo editor theme">
+            <button type="button" class="dot-btn dot-ring" id="photo-dot-dark" aria-label="dark mode"
+              title="dark mode"></button>
+            <button type="button" class="dot-btn dot-solid" id="photo-dot-light" aria-label="light mode"
+              title="light mode"></button>
+          </div>
         </div>
       </header>
 
@@ -1078,6 +1051,28 @@
                   </div>
                 </div>
               </div>
+
+              <!-- Action Buttons -->
+              <div class="pdt-section" style="margin-top:12px;">
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="photo-top-btn" id="btn-stitch-export"
+                    style="flex:1; justify-content:center" title="Download transparent PNG">
+                    <svg class="icon" viewBox="0 0 24 24" width="15" height="15">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" fill="none"
+                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span>save png</span>
+                  </button>
+                  <button type="button" class="photo-top-btn primary" id="btn-stitch-add-zine"
+                    style="flex:1; justify-content:center" title="Add directly to zine canvas">
+                    <svg class="icon" viewBox="0 0 24 24" width="15" height="15">
+                      <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span>add to zine</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1181,6 +1176,14 @@
                   <span>restart</span>
                 </button>
               </div>
+              <button type="button" class="co-swap-btn co-open-export-btn" id="btn-cutout-open-export"
+                title="Preview animation & export as Video, GIF, or PNG">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3" />
+                </svg>
+                <span>export video / gif</span>
+              </button>
             </div>
           </div>
 
@@ -1558,6 +1561,15 @@
             </svg>
             <span>3D book preview</span>
           </button>
+          <button type="button" class="flipbook-top-btn" id="btn-fold" title="watch how to fold your zine">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+              <line x1="9" y1="3" x2="9" y2="18"></line>
+              <line x1="15" y1="6" x2="15" y2="21"></line>
+            </svg>
+            <span>fold preview</span>
+          </button>
           <div class="top-bar-sep" aria-hidden="true"></div>
           <button class="round round-out" id="btn-undo" aria-label="undo" title="undo">
             <svg class="icon" viewBox="0 0 24 24">
@@ -1706,32 +1718,34 @@
   <!-- toast -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script defer src="js/landing/home.js"></script>
-  <script defer src="js/landing/zine-ring.js"></script>
-  <script defer src="js/editor/effects.js"></script>
-  <script defer src="js/editor/adjustments.js"></script>
-  <script defer src="js/editor/bg-remove.js"></script>
-  <script defer src="js/core/app.js"></script>
-  <script defer src="js/editor/text-panel.js"></script>
-  <script defer src="js/editor/ruler.js"></script>
-  <script defer src="js/editor/color-picker.js"></script>
-  <script defer src="js/editor/texture-data.js"></script>
-  <script defer src="js/editor/texture.js"></script>
-  <script defer src="js/core/export.js"></script>
-  <script defer src="js/core/projects.js"></script>
-  <script defer src="js/core/layers.js"></script>
-  <script defer src="js/tools/photo-editor.js"></script>
-  <script defer src="js/tools/stitch-assets.js"></script>
-  <script defer src="js/tools/cross-stitch.js"></script>
-  <script defer src="js/tools/cut-out.js"></script>
-  <script defer src="js/landing/flipbook.js"></script>
-  <script defer src="js/core/templates.js"></script>
-  <script defer src="js/editor/snapping.js"></script>
-  <script defer src="js/editor/range-fill.js"></script>
-  <script defer src="js/editor/selection-style.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="js/landing/home.js"></script>
+  <script src="js/landing/zine-ring.js"></script>
+  <script src="js/editor/effects.js"></script>
+  <script src="js/editor/adjustments.js"></script>
+  <script src="js/editor/bg-remove.js"></script>
+  <script src="js/core/app.js"></script>
+  <script src="js/editor/text-panel.js"></script>
+  <script src="js/editor/ruler.js"></script>
+  <script src="js/editor/color-picker.js"></script>
+  <script src="js/editor/texture-data.js"></script>
+  <script src="js/editor/texture.js"></script>
+  <script src="js/core/export.js"></script>
+  <script src="js/core/projects.js"></script>
+  <script src="js/core/layers.js"></script>
+  <script src="js/tools/photo-editor.js"></script>
+  <script src="js/tools/stitch-assets.js"></script>
+  <script src="js/tools/cross-stitch.js"></script>
+  <script src="js/tools/cut-out.js"></script>
+  <script src="js/landing/flipbook.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/landing/foldview.js"></script>
+  <script src="js/core/templates.js"></script>
+  <script src="js/editor/snapping.js"></script>
+  <script src="js/editor/range-fill.js"></script>
+  <script src="js/editor/selection-style.js"></script>
 </body>
 
 </html>

@@ -956,6 +956,8 @@ if ($('#btn-use-mood')) {
    ============================================================ */
 let zoom = 1;
 let guidesOn = true;
+let guideCutLineOn = true;
+let guideLabelsOn = true;
 let guideColor = '#ff0000'; // default guide color (red)
 
 function applyZoom(z, centerPoint, skipScroll = false) {
@@ -1319,14 +1321,19 @@ function drawGuides() {
   drawGuideLine(ctx, 0, y, SHEET.FW, y, false, zoom);
   drawGuideLine(ctx, 3 * SHEET.FW, y, SHEET.W, y, false, zoom);
 
-  // 3. Draw horizontal dashed CUT LINE across middle columns (col 1 and col 2)
-  drawGuideLine(ctx, SHEET.FW, y, 3 * SHEET.FW, y, true, zoom);
+  // 3. Draw horizontal dashed CUT LINE & scissors across middle columns (col 1 and col 2),
+  //    or a clean solid grid line when cut line is hidden.
+  if (guideCutLineOn) {
+    drawGuideLine(ctx, SHEET.FW, y, 3 * SHEET.FW, y, true, zoom);
 
-  // 4. Draw scissor icons at both ends of the cut line
-  const scissorSize = Math.max(22 / zoom, 20);
-  const scissorPad = 34;
-  drawScissors(ctx, SHEET.FW + scissorPad, y, scissorSize, 0, zoom); // pointing right along cut line
-  drawScissors(ctx, 3 * SHEET.FW - scissorPad, y, scissorSize, Math.PI, zoom); // pointing left along cut line
+    // 4. Draw scissor icons at both ends of the cut line
+    const scissorSize = Math.max(22 / zoom, 20);
+    const scissorPad = 34;
+    drawScissors(ctx, SHEET.FW + scissorPad, y, scissorSize, 0, zoom); // pointing right along cut line
+    drawScissors(ctx, 3 * SHEET.FW - scissorPad, y, scissorSize, Math.PI, zoom); // pointing left along cut line
+  } else {
+    drawGuideLine(ctx, SHEET.FW, y, 3 * SHEET.FW, y, false, zoom);
+  }
 
   // 5. Draw frame labels matching user mockup:
   // Font: Arial Narrow, letter-spacing: -9%, lowercase, centered, pure black without white stroke
@@ -1341,13 +1348,15 @@ function drawGuides() {
     { col: 3, row: 1, text: 'page 2' }
   ];
 
-  const fontSize = Math.max(44, Math.round(20 / zoom));
+  if (guideLabelsOn) {
+    const fontSize = Math.max(44, Math.round(20 / zoom));
 
-  labels.forEach(item => {
-    const cx = item.col * SHEET.FW + SHEET.FW / 2;
-    const cy = item.row * SHEET.FH + SHEET.FH / 2;
-    drawNarrowGuideLabel(ctx, item.text, cx, cy, fontSize, zoom, item.rotated);
-  });
+    labels.forEach(item => {
+      const cx = item.col * SHEET.FW + SHEET.FW / 2;
+      const cy = item.row * SHEET.FH + SHEET.FH / 2;
+      drawNarrowGuideLabel(ctx, item.text, cx, cy, fontSize, zoom, item.rotated);
+    });
+  }
 }
 
 function toggleGuides() {
@@ -1388,6 +1397,18 @@ function openGuideColorDrawer() {
         <span class="tp-card-label">Guides Visibility</span>
         <button type="button" class="tp-btn-modern ${guidesOn ? 'primary' : ''}" data-action="toggle-guide-visibility" style="height:26px;font-size:11px;padding:0 10px;">
           ${guidesOn ? 'Visible' : 'Hidden'}
+        </button>
+      </div>
+      <div class="tp-card-header-row" style="margin-bottom:8px;">
+        <span class="tp-card-label">Cut Line</span>
+        <button type="button" class="tp-btn-modern ${guideCutLineOn ? 'primary' : ''}" data-action="toggle-guide-cut-line" style="height:26px;font-size:11px;padding:0 10px;">
+          ${guideCutLineOn ? 'Visible' : 'Hidden'}
+        </button>
+      </div>
+      <div class="tp-card-header-row">
+        <span class="tp-card-label">Page Labels</span>
+        <button type="button" class="tp-btn-modern ${guideLabelsOn ? 'primary' : ''}" data-action="toggle-guide-labels" style="height:26px;font-size:11px;padding:0 10px;">
+          ${guideLabelsOn ? 'Visible' : 'Hidden'}
         </button>
       </div>
     </div>
@@ -1851,7 +1872,9 @@ function formatTitle() {
 function updatePageLabel() {
   const title = $('#project-title');
   const label = $('#page-count-label');
-  if (title) title.textContent = state.projectTitle || formatTitle();
+  if (title && document.activeElement !== title) {
+    title.textContent = state.projectTitle || formatTitle();
+  }
   if (!label) return;
   if (state.format === 'zine8') {
     label.textContent = 'sheet \u00B7 8-page layout';
@@ -1861,6 +1884,69 @@ function updatePageLabel() {
     label.textContent = 'page ' + (state.active + 1) + ' / ' + state.pages.length;
   }
 }
+
+(function bindProjectTitleRename() {
+  const titleEl = $('#project-title');
+  if (!titleEl || titleEl.dataset.renameBound) return;
+  titleEl.dataset.renameBound = '1';
+
+  let prevTitle = '';
+  let cancelled = false;
+
+  function commitRename() {
+    if (cancelled) {
+      cancelled = false;
+      return;
+    }
+    const fallback = (prevTitle || state.projectTitle || formatTitle()).trim();
+    const raw = (titleEl.textContent || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const nextTitle = (raw || fallback).slice(0, 80);
+    titleEl.textContent = nextTitle;
+    if (nextTitle !== state.projectTitle) {
+      state.projectTitle = nextTitle;
+      if (state.pages && state.pages.length) {
+        saveNow();
+      }
+      if (window.ZineProjects?.refresh) {
+        window.ZineProjects.refresh();
+      }
+      toast('project renamed');
+    }
+    prevTitle = nextTitle;
+  }
+
+  titleEl.addEventListener('focus', () => {
+    cancelled = false;
+    prevTitle = (state.projectTitle || titleEl.textContent || '').trim();
+  });
+
+  titleEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitRename();
+      titleEl.blur();
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelled = true;
+      const restore = (prevTitle || state.projectTitle || formatTitle()).trim();
+      titleEl.textContent = restore;
+      titleEl.blur();
+      return;
+    }
+    e.stopPropagation();
+  });
+
+  titleEl.addEventListener('paste', e => {
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData)?.getData('text/plain') || '';
+    const clean = text.replace(/[\r\n]+/g, ' ');
+    document.execCommand('insertText', false, clean);
+  });
+
+  titleEl.addEventListener('blur', commitRename);
+})();
 
 function showPage(i) {
   if (!state.pages.length) return;
@@ -2222,6 +2308,8 @@ function serializeProject() {
     theme: state.theme,
     zoom: zoom,
     guides: guidesOn,
+    guideCutLine: guideCutLineOn,
+    guideLabels: guideLabelsOn,
     guideColor: guideColor,
     frameBackgrounds: state.frameBackgrounds,
     pages: state.pages.map(p => JSON.stringify(p.canvas.toJSON(TEXT_PROPS)))
@@ -3284,6 +3372,20 @@ function applyProp(prop, val) {
         return;
       case 'toggle-guide-visibility':
         toggleGuides();
+        return;
+      case 'toggle-guide-cut-line':
+        guideCutLineOn = !guideCutLineOn;
+        state.guideCutLine = guideCutLineOn;
+        drawGuides();
+        scheduleAutosave();
+        openGuideColorDrawer();
+        return;
+      case 'toggle-guide-labels':
+        guideLabelsOn = !guideLabelsOn;
+        state.guideLabels = guideLabelsOn;
+        drawGuides();
+        scheduleAutosave();
+        openGuideColorDrawer();
         return;
       case 'fit-frame':
         fitToFrame();
@@ -5741,6 +5843,10 @@ async function loadProject(data) {
   zoom = data.zoom || 1;
   guidesOn = data.guides !== false;
   state.guides = guidesOn;
+  guideCutLineOn = data.guideCutLine !== false;
+  state.guideCutLine = guideCutLineOn;
+  guideLabelsOn = data.guideLabels !== false;
+  state.guideLabels = guideLabelsOn;
   guideColor = data.guideColor || '#ff0000';
   state.guideColor = guideColor;
   state.active = 0;
