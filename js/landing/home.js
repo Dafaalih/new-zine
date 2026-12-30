@@ -167,6 +167,9 @@
       const projectsEl = document.querySelector('.projects-modal-overlay');
       if (projectsEl) projectsEl.classList.toggle('editor-light-mode', light);
 
+      const favEl = document.getElementById('dynamic-favicon');
+      if (favEl) favEl.setAttribute('href', dark ? 'favicon-dark.png' : 'favicon.png');
+
       const lDark = document.querySelector('#landing-dot-dark');
       const lLight = document.querySelector('#landing-dot-light');
       if (lDark) lDark.setAttribute('aria-pressed', String(dark));
