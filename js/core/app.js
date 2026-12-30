@@ -452,6 +452,9 @@ function showScreen(name) {
     if (screens[k]) screens[k].classList.remove('active');
   });
   if (screens[name]) screens[name].classList.add('active');
+  if (window.ZineTheme && typeof window.ZineTheme.sync === 'function') {
+    window.ZineTheme.sync();
+  }
   window.scrollTo(0, 0);
 }
 
@@ -6279,7 +6282,9 @@ function setMode(mode) {
   const ed = $('#screen-editor');
   const isPreview = (mode === 'preview');
   ed.classList.toggle('mode-preview', isPreview);
-  ed.classList.toggle('editor-light-mode', isPreview);
+  if (window.ZineTheme && typeof window.ZineTheme.sync === 'function') {
+    window.ZineTheme.sync();
+  }
   $('#dot-edit')?.setAttribute('aria-pressed', String(!isPreview));
   $('#dot-preview')?.setAttribute('aria-pressed', String(isPreview));
 

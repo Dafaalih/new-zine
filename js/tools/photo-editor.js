@@ -1783,21 +1783,32 @@ const EMBEDDED_MASKS = {
     const btnLight = document.getElementById('photo-dot-light');
     if (!screen) return;
 
-    const STORAGE_KEY = 'zinemaker.photoEditorTheme';
+    const STORAGE_KEY = 'zinemaker.landingTheme';
 
     function applyPhotoTheme(isLight) {
+      if (window.ZineTheme && typeof window.ZineTheme.setTheme === 'function') {
+        window.ZineTheme.setTheme(!isLight);
+        return;
+      }
       screen.classList.toggle('light-mode', isLight);
       if (btnDark) btnDark.setAttribute('aria-pressed', isLight ? 'false' : 'true');
       if (btnLight) btnLight.setAttribute('aria-pressed', isLight ? 'true' : 'false');
-      try { localStorage.setItem(STORAGE_KEY, isLight ? 'light' : 'dark'); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, isLight ? 'light' : 'dark');
+        localStorage.setItem('zinemaker.photoEditorTheme', isLight ? 'light' : 'dark');
+      } catch (e) {}
     }
 
-    let saved = 'dark';
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored === 'light' || stored === 'dark') saved = stored;
-    } catch (e) {}
-    applyPhotoTheme(saved === 'light');
+    if (window.ZineTheme && typeof window.ZineTheme.sync === 'function') {
+      window.ZineTheme.sync();
+    } else {
+      let saved = 'light';
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored === 'dark' || stored === 'light') saved = stored;
+      } catch (e) {}
+      applyPhotoTheme(saved === 'light');
+    }
 
     if (btnDark && !btnDark.dataset.themeBound) {
       btnDark.dataset.themeBound = '1';

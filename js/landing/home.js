@@ -118,53 +118,111 @@
   }
 
   /* ============================================================
-     2. THEME TOGGLE LOGIC (CLEAN LIGHT MODE <-> DARK MODE)
+     2. THEME TOGGLE LOGIC (UNIFIED LIGHT MODE <-> DARK MODE)
      ============================================================ */
   function initTheme() {
     const landing = document.querySelector('#screen-landing');
+    const STORAGE_KEY = 'zinemaker.landingTheme';
+
+    function getSavedTheme() {
+      let saved = 'light';
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored === 'dark' || stored === 'light') saved = stored;
+      } catch (e) {}
+      return saved;
+    }
+
+    function applyTheme(isDark, persist = true) {
+      const dark = Boolean(isDark);
+      const light = !dark;
+
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+
+      const landingEl = document.querySelector('#screen-landing');
+      if (landingEl) {
+        landingEl.classList.toggle('dark-mode', dark);
+        landingEl.classList.toggle('light-mode', light);
+      }
+
+      const editorEl = document.querySelector('#screen-editor');
+      if (editorEl) {
+        editorEl.classList.toggle('editor-light-mode', light);
+      }
+
+      const photoEl = document.querySelector('#screen-photo-editor');
+      if (photoEl) {
+        photoEl.classList.toggle('light-mode', light);
+      }
+
+      const exportEl = document.getElementById('export-dialog');
+      if (exportEl) exportEl.classList.toggle('editor-light-mode', light);
+
+      const bgRemEl = document.getElementById('bg-remove-modal');
+      if (bgRemEl) bgRemEl.classList.toggle('editor-light-mode', light);
+
+      const lDark = document.querySelector('#landing-dot-dark');
+      const lLight = document.querySelector('#landing-dot-light');
+      if (lDark) lDark.setAttribute('aria-pressed', String(dark));
+      if (lLight) lLight.setAttribute('aria-pressed', String(light));
+
+      const pDark = document.getElementById('photo-dot-dark');
+      const pLight = document.getElementById('photo-dot-light');
+      if (pDark) pDark.setAttribute('aria-pressed', String(dark));
+      if (pLight) pLight.setAttribute('aria-pressed', String(light));
+
+      if (persist) {
+        try {
+          const val = dark ? 'dark' : 'light';
+          localStorage.setItem(STORAGE_KEY, val);
+          localStorage.setItem('zinemaker.photoEditorTheme', val);
+        } catch (e) {}
+      }
+
+      if (typeof window.drawRulers === 'function') {
+        window.drawRulers();
+      }
+    }
+
+    window.ZineTheme = {
+      getTheme: getSavedTheme,
+      isDark: () => getSavedTheme() === 'dark',
+      isLight: () => getSavedTheme() !== 'dark',
+      setTheme: (isDark) => applyTheme(isDark, true),
+      sync: () => applyTheme(getSavedTheme() === 'dark', false)
+    };
+
+    // Apply immediately on boot (default: light mode)
+    applyTheme(getSavedTheme() === 'dark', false);
+
     if (!landing) return;
 
     const btnDark = document.querySelector('#landing-dot-dark');
     const btnLight = document.querySelector('#landing-dot-light');
-    const STORAGE_KEY = 'zinemaker.landingTheme';
 
-    function applyTheme(isDark) {
-      if (isDark) {
-        landing.classList.add('dark-mode');
-        landing.classList.remove('light-mode');
-        try { localStorage.setItem(STORAGE_KEY, 'dark'); } catch (e) {}
-      } else {
-        landing.classList.remove('dark-mode');
-        landing.classList.add('light-mode');
-        try { localStorage.setItem(STORAGE_KEY, 'light'); } catch (e) {}
-      }
-    }
-
-    // Default: Clean light mode (editorial off-white #f2f2f2)
-    let saved = 'light';
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored === 'dark') saved = 'dark';
-    } catch (e) {}
-    applyTheme(saved === 'dark');
-
-    // Light dot -> Clean Light Mode
-    if (btnLight) {
+    if (btnLight && !btnLight.dataset.themeBound) {
+      btnLight.dataset.themeBound = '1';
       btnLight.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        applyTheme(false);
+        applyTheme(false, true);
       });
     }
 
-    // Dark dot -> Clean Dark Mode
-    if (btnDark) {
+    if (btnDark && !btnDark.dataset.themeBound) {
+      btnDark.dataset.themeBound = '1';
       btnDark.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        applyTheme(true);
+        applyTheme(true, true);
       });
     }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) {
+        applyTheme(e.newValue === 'dark', false);
+      }
+    });
   }
 
   /* ============================================================

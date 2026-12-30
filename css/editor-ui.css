@@ -338,3 +338,167 @@
   font-style: normal;
   font-weight: 700;
 }
+
+/* ============================================================
+   ZINE EDITOR LIGHT MODE POLISH (layers, rulers, stage, menus)
+   ============================================================ */
+#screen-editor.editor-light-mode .stage-scroll {
+  background: #e9e9eb;
+}
+
+#screen-editor.editor-light-mode .thumb-row {
+  background: #fbfbfc !important;
+  border-top: 1px solid var(--ui-line) !important;
+}
+
+#screen-editor.editor-light-mode .ruler-corner {
+  background: #f4f4f6 !important;
+  color: #62626a !important;
+  border-right-color: var(--ui-line) !important;
+  border-bottom-color: var(--ui-line) !important;
+}
+
+#screen-editor.editor-light-mode .editor-title,
+#screen-editor.editor-light-mode #project-title {
+  color: #18181b !important;
+}
+
+#screen-editor.editor-light-mode #page-count-label {
+  color: #62626a !important;
+  border-color: var(--ui-line) !important;
+  background: #ededf0 !important;
+}
+
+#screen-editor.editor-light-mode .toolbar-sep {
+  background: var(--ui-line) !important;
+}
+
+#screen-editor.editor-light-mode .layers-panel {
+  background: var(--ui-panel) !important;
+  border-right-color: var(--ui-line) !important;
+  box-shadow: 4px 0 18px rgba(0, 0, 0, 0.06) !important;
+}
+
+#screen-editor.editor-light-mode .lp-header {
+  background: #f4f4f6 !important;
+  border-bottom-color: var(--ui-line) !important;
+}
+
+#screen-editor.editor-light-mode .lp-title-wrap,
+#screen-editor.editor-light-mode .lp-icon {
+  color: #18181b !important;
+}
+
+#screen-editor.editor-light-mode .lp-count {
+  background: rgba(0, 0, 0, 0.08) !important;
+  color: #52525b !important;
+}
+
+#screen-editor.editor-light-mode .lp-btn-icon {
+  border-color: var(--ui-line) !important;
+  color: #52525b !important;
+}
+
+#screen-editor.editor-light-mode .lp-btn-icon:hover {
+  background: #18181b !important;
+  color: #ffffff !important;
+  border-color: #18181b !important;
+}
+
+#screen-editor.editor-light-mode .lp-empty {
+  color: #71717a !important;
+}
+
+#screen-editor.editor-light-mode .lp-item {
+  color: #27272a !important;
+}
+
+#screen-editor.editor-light-mode .lp-item:hover {
+  background: rgba(0, 0, 0, 0.05) !important;
+  color: #18181b !important;
+}
+
+#screen-editor.editor-light-mode .lp-item-type {
+  color: #3f3f46 !important;
+}
+
+#screen-editor.editor-light-mode .lp-type-icon {
+  stroke: #3f3f46 !important;
+}
+
+#screen-editor.editor-light-mode .lp-item.selected {
+  background: #18181b !important;
+  color: #ffffff !important;
+  border-left-color: #18181b !important;
+}
+
+#screen-editor.editor-light-mode .lp-item.selected .lp-item-type {
+  color: #ffffff !important;
+}
+
+#screen-editor.editor-light-mode .lp-item.selected .lp-type-icon {
+  stroke: #ffffff !important;
+}
+
+#screen-editor.editor-light-mode .lp-item-btn:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+#screen-editor.editor-light-mode .lp-item.selected .lp-item-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+#screen-editor.editor-light-mode .tp-adj-ink-dot {
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+#screen-editor.editor-light-mode :is(.props-drawer, .text-panel) .tp-btn-modern.primary {
+  background: #18181b !important;
+  color: #ffffff !important;
+  border-color: #18181b !important;
+}
+
+#screen-editor.editor-light-mode :is(.props-drawer, .text-panel) .tp-btn-modern.primary:hover {
+  background: #27272a !important;
+}
+
+#screen-editor.editor-light-mode :is(.props-drawer, .text-panel) .tp-adj-toggle-btn {
+  color: #52525b !important;
+}
+
+#screen-editor.editor-light-mode :is(.props-drawer, .text-panel) .tp-adj-toggle-btn.active {
+  color: #18181b !important;
+}
+
+#screen-editor.editor-light-mode :is(.props-drawer, .text-panel) .tp-adj-expand-btn {
+  color: #52525b !important;
+}
+
+#screen-editor.editor-light-mode :is(.props-drawer, .text-panel) .tp-effect-eye-btn,
+#screen-editor.editor-light-mode :is(.props-drawer, .text-panel) .tp-effect-del-btn {
+  color: #52525b !important;
+}
+
+html[data-theme="light"] .zine-context-menu {
+  background: #fbfbfc !important;
+  border-color: #d8d8dd !important;
+  color: #18181b !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+}
+
+html[data-theme="light"] .cm-item:hover {
+  background: #18181b !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .cm-key {
+  color: #71717a !important;
+}
+
+html[data-theme="light"] .cm-item:hover .cm-key {
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+html[data-theme="light"] .cm-divider {
+  background: #e4e4e7 !important;
+}

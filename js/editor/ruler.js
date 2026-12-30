@@ -130,22 +130,32 @@
     const interval = candidateIntervals.find(v => v * curZoom >= 55) || 5000;
     const minorStep = interval / 5;
 
+    const isLight = editor.classList.contains('editor-light-mode');
+    const rBg = isLight ? '#f4f4f6' : '#181818';
+    const rSpan = isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.04)';
+    const rBorder = isLight ? '#d8d8dd' : '#2c2c2c';
+    const rMajor = isLight ? '#62626a' : '#777777';
+    const rMedium = isLight ? '#a1a1aa' : '#444444';
+    const rMinor = isLight ? '#d4d4d8' : '#2b2b2b';
+    const rText = isLight ? '#52525b' : '#999999';
+    const rCursor = isLight ? '#18181b' : '#ffffff';
+
     // ==================== 1. DRAW TOP RULER ====================
     const ctxT = topCv.getContext('2d');
     ctxT.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctxT.clearRect(0, 0, topW, topHeight);
 
     // Background
-    ctxT.fillStyle = '#181818';
+    ctxT.fillStyle = rBg;
     ctxT.fillRect(0, 0, topW, topHeight);
 
     // Artboard span highlight
     const artboardW = c ? c.getWidth() : (1748 * curZoom);
-    ctxT.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    ctxT.fillStyle = rSpan;
     ctxT.fillRect(originX, 0, artboardW, topHeight);
 
     // Border line at bottom
-    ctxT.fillStyle = '#2c2c2c';
+    ctxT.fillStyle = rBorder;
     ctxT.fillRect(0, topHeight - 1, topW, 1);
 
     ctxT.font = '9px "Inter", Arial, sans-serif';
@@ -163,7 +173,7 @@
       const isMedium = Math.abs(dX % (interval / 2)) < 0.001;
 
       ctxT.beginPath();
-      ctxT.strokeStyle = isMajor ? '#777777' : (isMedium ? '#444444' : '#2b2b2b');
+      ctxT.strokeStyle = isMajor ? rMajor : (isMedium ? rMedium : rMinor);
       ctxT.lineWidth = 1;
       const tickLen = isMajor ? 9 : (isMedium ? 5 : 3);
       ctxT.moveTo(screenX + 0.5, topHeight - tickLen);
@@ -171,7 +181,7 @@
       ctxT.stroke();
 
       if (isMajor) {
-        ctxT.fillStyle = '#999999';
+        ctxT.fillStyle = rText;
         ctxT.fillText(String(Math.round(dX)), screenX + 3, 2);
       }
     }
@@ -180,7 +190,7 @@
     if (mousePos.x !== null) {
       const mx = mousePos.x - (scrollRect.left + LP_W + RULER_SIZE);
       if (mx >= 0 && mx <= topW) {
-        ctxT.strokeStyle = '#000000';
+        ctxT.strokeStyle = rCursor;
         ctxT.lineWidth = 1.5;
         ctxT.beginPath();
         ctxT.moveTo(mx + 0.5, 0);
@@ -195,16 +205,16 @@
     ctxL.clearRect(0, 0, leftW, leftH);
 
     // Background
-    ctxL.fillStyle = '#181818';
+    ctxL.fillStyle = rBg;
     ctxL.fillRect(0, 0, leftW, leftH);
 
     // Artboard span highlight
     const artboardH = c ? c.getHeight() : (1240 * curZoom);
-    ctxL.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    ctxL.fillStyle = rSpan;
     ctxL.fillRect(0, originY, leftW, artboardH);
 
     // Border line at right
-    ctxL.fillStyle = '#2c2c2c';
+    ctxL.fillStyle = rBorder;
     ctxL.fillRect(leftW - 1, 0, 1, leftH);
 
     ctxL.font = '9px "Inter", Arial, sans-serif';
@@ -220,7 +230,7 @@
       const isMedium = Math.abs(dY % (interval / 2)) < 0.001;
 
       ctxL.beginPath();
-      ctxL.strokeStyle = isMajor ? '#777777' : (isMedium ? '#444444' : '#2b2b2b');
+      ctxL.strokeStyle = isMajor ? rMajor : (isMedium ? rMedium : rMinor);
       ctxL.lineWidth = 1;
       const tickLen = isMajor ? 9 : (isMedium ? 5 : 3);
       ctxL.moveTo(leftW - tickLen, screenY + 0.5);
@@ -231,7 +241,7 @@
         ctxL.save();
         ctxL.translate(2, screenY);
         ctxL.rotate(-Math.PI / 2);
-        ctxL.fillStyle = '#999999';
+        ctxL.fillStyle = rText;
         ctxL.textAlign = 'center';
         ctxL.textBaseline = 'top';
         ctxL.fillText(String(Math.round(dY)), 0, 2);
@@ -243,7 +253,7 @@
     if (mousePos.y !== null) {
       const my = mousePos.y - (scrollRect.top + RULER_SIZE);
       if (my >= 0 && my <= leftH) {
-        ctxL.strokeStyle = '#000000';
+        ctxL.strokeStyle = rCursor;
         ctxL.lineWidth = 1.5;
         ctxL.beginPath();
         ctxL.moveTo(0, my + 0.5);
